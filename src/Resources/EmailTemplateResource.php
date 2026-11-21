@@ -107,7 +107,7 @@ class EmailTemplateResource extends Resource
                                                 ->collection('screenshot')
                                                 ->conversion('thumb')
                                                 ->circular(false)
-                                                ->width('100%')
+                                                ->imageWidth('100%')
                                                 ->height(180)
                                                 ->extraImgAttributes(['style' => 'object-fit: cover; object-position: top; border-radius: 8px; margin: 0 auto; margin-bottom: 0.5rem;'])
                                                 ->defaultImageUrl(fn () => 'data:image/svg+xml,' . rawurlencode('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="250" fill="none"><rect width="400" height="250" rx="8" fill="#1f2937"/><text x="200" y="130" text-anchor="middle" fill="#6b7280" font-size="14">No preview</text></svg>'))

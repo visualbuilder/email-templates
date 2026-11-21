@@ -2,6 +2,9 @@
 
 All notable changes to `email-templates` will be documented in this file
 
+## 5.7.3 - 2026-11-21
+ - The template and theme grid thumbnails fit their card (also released as 5.6.5). The preview image used `->width('100%')`, which in Filament 5 sets the table cell's width, not the image's; it now uses `->imageWidth('100%')`.
+
 ## 5.7.2 - 2026-10-29
  - The vbtokens editor plugin shows tokens already in the content as badges (also released as 5.6.4). Bare `##model.attribute##` and `{{button ...}}` tokens are wrapped in the same chips when the editor loads, when content is set and on paste; tokens in a link's `href` and existing chips are left alone.
 
