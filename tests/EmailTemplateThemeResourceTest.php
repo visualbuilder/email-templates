@@ -6,6 +6,7 @@ use function Pest\Livewire\livewire;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Str;
 use Visualbuilder\EmailTemplates\EmailTemplatesPlugin;
 use Visualbuilder\EmailTemplates\Jobs\CaptureEmailScreenshot;
 use Visualbuilder\EmailTemplates\Models\EmailTemplateTheme;
@@ -295,6 +296,46 @@ it('captures a theme screenshot with the theme frame', function () {
 
     expect($html)->toContain('<!-- BLOCK: LOGO -->')
         ->and($html)->toContain('#123456');
+});
+
+it('renders the body blocks of a theme screenshot once, in the captured theme colours', function () {
+    $this->makeTheme();
+    $template = EmailTemplate::factory()->create([
+        'layout' => [
+            'b1' => ['type' => 'button', 'data' => ['label' => 'Open', 'url' => 'https://example.com', 'align' => 'center']],
+            'b2' => ['type' => 'rich_text', 'data' => ['content' => '<p>Body text</p>']],
+        ],
+    ]);
+
+    // No colour of this theme is used by the template's own theme (Modern Bold).
+    $screenshotTheme = EmailTemplateTheme::factory()->create([
+        'name' => 'Screenshot Theme',
+        'is_default' => false,
+        'colours' => [
+            'header_bg_color' => '#A10001',
+            'body_bg_color' => '#A10002',
+            'content_bg_color' => '#A10003',
+            'footer_bg_color' => '#A10004',
+            'callout_bg_color' => '#A10005',
+            'button_bg_color' => '#A10006',
+            'body_color' => '#A10007',
+            'callout_color' => '#A10008',
+            'button_color' => '#A10009',
+            'anchor_color' => '#A1000A',
+        ],
+        'header_layout' => themeFormHeader(),
+    ]);
+
+    $html = EmailTemplateThemeResource::screenshotHtml($screenshotTheme, $template);
+    $button = Str::between($html, '<!-- BLOCK: BUTTON -->', '<!-- BLOCK: TEXT -->');
+
+    expect($template->theme->name)->toBe('Modern Bold')
+        ->and($button)->toContain('background-color: #A10006')
+        ->toContain('color: #A10009')
+        ->not->toContain('#FFEB3B')
+        ->not->toContain('#2A2A11')
+        ->and($html)->not->toContain('#FFFFFB')
+        ->and(substr_count($html, '<!-- BLOCK: LOGO -->'))->toBe(1);
 });
 
 // screenshot capture needs the edit permission

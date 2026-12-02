@@ -366,10 +366,14 @@ class EmailTemplate extends Model implements HasMedia
     }
 
     /**
+     * The view data of the preview. Pass a theme to render the colours, the body blocks and the
+     * header and footer with a theme other than the template's own.
+     *
      * @return array
      */
-    public function getEmailPreviewData()
+    public function getEmailPreviewData(?EmailTemplateTheme $theme = null)
     {
+        $theme ??= $this->theme;
         $models = self::createEmailPreviewData();
 
         $previewOverrides = config('filament-email-templates.preview_data', []);
@@ -388,15 +392,15 @@ class EmailTemplate extends Model implements HasMedia
             'subject' => TokenHelper::replace($applyOverrides($this->subject ?? ''), $models),
             'preHeaderText' => TokenHelper::replace($applyOverrides($this->preheader ?? ''), $models),
             'title' => TokenHelper::replace($applyOverrides($this->title ?? ''), $models),
-            'theme' => $this->theme->colours,
+            'theme' => $theme->colours,
             'logo' => $this->logo,
         ];
 
         if ($this->usesLayout()) {
-            $data['blocks'] = app(EmailLayoutRenderer::class)->withTheme($this->theme->colours ?? [])->render($this->layout, $models);
+            $data['blocks'] = app(EmailLayoutRenderer::class)->withTheme($theme->colours ?? [])->render($this->layout, $models);
         }
 
-        return $this->theme->withFrameData($data, $models);
+        return $theme->withFrameData($data, $models);
     }
 
     /**

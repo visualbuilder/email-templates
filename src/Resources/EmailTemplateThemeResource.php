@@ -190,12 +190,7 @@ class EmailTemplateThemeResource extends Resource
      */
     public static function screenshotHtml(EmailTemplateTheme $theme, EmailTemplate $emailTemplate): string
     {
-        $data = $theme->withFrameData(
-            array_merge($emailTemplate->getEmailPreviewData(), ['theme' => $theme->colours ?? []]),
-            EmailTemplate::createEmailPreviewData(),
-        );
-
-        return view($emailTemplate->renderViewPath($theme), ['data' => $data])->render();
+        return view($emailTemplate->renderViewPath($theme), ['data' => $emailTemplate->getEmailPreviewData($theme)])->render();
     }
 
     public static function table(Table $table): Table
