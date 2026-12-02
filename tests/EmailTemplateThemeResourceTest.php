@@ -3,8 +3,14 @@
 use function Pest\Laravel\get;
 use function Pest\Livewire\livewire;
 
+use Filament\Actions\Testing\TestAction;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Queue;
+use Visualbuilder\EmailTemplates\EmailTemplatesPlugin;
+use Visualbuilder\EmailTemplates\Jobs\CaptureEmailScreenshot;
 use Visualbuilder\EmailTemplates\Models\EmailTemplateTheme;
 use Visualbuilder\EmailTemplates\Resources\EmailTemplateThemeResource;
+use Visualbuilder\EmailTemplates\Tests\Fixtures\ThemeEditPolicy;
 use Visualbuilder\EmailTemplates\Models\EmailTemplate;
 use Visualbuilder\EmailTemplates\Resources\EmailTemplateThemeResource\Pages\CreateEmailTemplateTheme;
 use Visualbuilder\EmailTemplates\Resources\EmailTemplateThemeResource\Pages\EditEmailTemplateTheme;
@@ -289,4 +295,39 @@ it('captures a theme screenshot with the theme frame', function () {
 
     expect($html)->toContain('<!-- BLOCK: LOGO -->')
         ->and($html)->toContain('#123456');
+});
+
+// screenshot capture needs the edit permission
+it('offers the screenshot capture only for a theme the user may edit', function () {
+    EmailTemplate::factory()->create();
+    $editable = EmailTemplateTheme::factory()->create(['name' => 'Editable']);
+    $locked = EmailTemplateTheme::factory()->create(['name' => 'Locked']);
+
+    EmailTemplatesPlugin::get()->screenshotCapture(fn (string $html): ?array => null);
+    Gate::policy(EmailTemplateTheme::class, ThemeEditPolicy::class);
+
+    livewire(ListEmailTemplateThemes::class)
+        ->assertActionVisible(TestAction::make('captureScreenshot')->table($editable))
+        ->assertActionHidden(TestAction::make('captureScreenshot')->table($locked));
+});
+
+it('queues bulk screenshots only for the themes the user may edit', function () {
+    $this->makeTheme();
+    EmailTemplate::factory()->create();
+
+    // A theme needs its colours to render; the action skips a theme that fails to render.
+    $colours = themeFormTheme()->colours;
+    $editable = EmailTemplateTheme::factory()->create(['name' => 'Editable', 'colours' => $colours]);
+    $locked = EmailTemplateTheme::factory()->create(['name' => 'Locked', 'colours' => $colours]);
+
+    EmailTemplatesPlugin::get()->screenshotCapture(fn (string $html): ?array => null);
+    Gate::policy(EmailTemplateTheme::class, ThemeEditPolicy::class);
+    Queue::fake();
+
+    livewire(ListEmailTemplateThemes::class)
+        ->selectTableRecords([$editable->id, $locked->id])
+        ->callAction(TestAction::make('captureScreenshots')->table()->bulk());
+
+    Queue::assertPushed(CaptureEmailScreenshot::class, 1);
+    Queue::assertPushed(CaptureEmailScreenshot::class, fn (CaptureEmailScreenshot $job): bool => $job->record->is($editable));
 });

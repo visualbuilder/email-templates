@@ -241,6 +241,8 @@ class EmailTemplateThemeResource extends Resource
                                 ->icon('heroicon-o-camera')
                                 ->color('info')
                                 ->visible(fn () => EmailTemplatesPlugin::get()->hasScreenshotCapture())
+                                // The capture replaces the theme's screenshot, so it needs the edit permission.
+                                ->authorize(fn (EmailTemplateTheme $record): bool => static::canEdit($record))
                                 ->action(function ($record): void {
                                     $emailTemplate = EmailTemplate::first();
 
@@ -289,6 +291,7 @@ class EmailTemplateThemeResource extends Resource
                                         ->icon('heroicon-o-camera')
                                         ->color('info')
                                         ->visible(fn () => EmailTemplatesPlugin::get()->hasScreenshotCapture())
+                                        ->authorizeIndividualRecords(fn (EmailTemplateTheme $record): bool => static::canEdit($record))
                                         ->deselectRecordsAfterCompletion()
                                         ->action(function (\Illuminate\Database\Eloquent\Collection $records): void {
                                             $emailTemplate = EmailTemplate::first();
