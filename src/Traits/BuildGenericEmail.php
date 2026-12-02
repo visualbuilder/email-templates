@@ -50,8 +50,13 @@ trait BuildGenericEmail
             $data['blocks'] = app(EmailLayoutRenderer::class)
                     ->withTheme($this->emailTemplate->theme->colours ?? [])
                     ->render($this->emailTemplate->layout, $this);
-            $data['unsubscribeUrl'] = property_exists($this, 'unsubscribeUrl') ? ($this->unsubscribeUrl ?? null) : null;
         }
+
+        // Read by the layout and themed views; the default view does not use it.
+        $data['unsubscribeUrl'] = property_exists($this, 'unsubscribeUrl') ? ($this->unsubscribeUrl ?? null) : null;
+
+        // The theme's header and footer blocks, with tokens replaced from the mailable as body blocks are.
+        $data = $this->emailTemplate->theme->withFrameData($data, $this);
 
         if(is_array($this->emailTemplate->cc)&&count($this->emailTemplate->cc)){
             $this->cc($this->emailTemplate->cc);

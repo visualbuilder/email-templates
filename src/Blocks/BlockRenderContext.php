@@ -15,6 +15,7 @@ final class BlockRenderContext
 {
     /**
      * @param  array<string, mixed>  $theme
+     * @param  array{logo?: string, title?: string}  $frame  The template's logo URL and token-replaced title, for frame blocks.
      */
     public function __construct(
         public readonly EmailLayoutRenderer $renderer,
@@ -22,5 +23,6 @@ final class BlockRenderContext
         public readonly object|array|null $models,
         public readonly BlockRenderMode $mode = BlockRenderMode::Email,
         public readonly int $depth = 0,
+        public readonly array $frame = [],
     ) {}
 }

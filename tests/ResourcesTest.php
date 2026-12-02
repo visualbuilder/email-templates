@@ -76,6 +76,11 @@ it('can create email template', function () {
 });
 
 // edit tests
+it('hides the template view select when only the default view exists', function () {
+    livewire(CreateEmailTemplate::class)
+        ->assertSchemaComponentHidden('view', 'form');
+});
+
 it('can access email template edit page', function () {
     get(EmailTemplateResource::getUrl('edit', [
         'record' => EmailTemplate::factory()->create(),

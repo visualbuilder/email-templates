@@ -2,6 +2,16 @@
 
 All notable changes to `email-templates` will be documented in this file
 
+## 5.8.0 - 2026-12-02
+ - Theme header and footer. A theme can replace the fixed header (logo, hero title) and footer (support block, footer links) with its own block lists, edited on the theme form with the block composer. New nullable JSON columns `header_layout` and `footer_layout` on the themes table (stub `add_frame_layouts_to_email_templates_themes_table`). An empty list keeps the standard part. A theme with both lists empty renders through the unchanged `default` and `layout` views, so its HTML is the same as in 5.7.
+ - New frame block types, offered only in a theme header or footer: `logo` (Logo, with a position), `hero_title` (Email title), `support` (Support details) and `social_links` (Social links, text links with an `http(s)://` address). The frame menu is `EmailBlockRegistry::FRAME_TYPES`; `EmailBlockRegistry::body()` and `frame()` list the types for an email body and for a theme header or footer. `EmailLayoutBuilder::frame()` builds a header or footer field; `EmailLayoutBuilder::make()` no longer offers the frame-only types.
+ - New view `email.themed` and parts `_body_open`, `_copy_block`, `_frame_close`. It renders the theme header blocks, the body (classic `content` or blocks) and the theme footer blocks, then the fixed unsubscribe line for a mailable with an `$unsubscribeUrl`. `BuildGenericEmail` now sets `unsubscribeUrl` in both body modes.
+ - `EmailTemplate::frameViewPath()` swaps the `default` or `layout` view for `themed` when the theme has a list. `renderViewPath()` uses it and takes an optional `EmailTemplateTheme`. A template with another `view` keeps that view. `EmailTemplateTheme::hasFrameLayout()`, `frameBlocks()` and `withFrameData()` render the lists; `getEmailPreviewData()` includes them, so the template preview shows the frame.
+ - `BlockRenderContext::$frame` and `EmailLayoutRenderer::withFrame()` pass the email's logo and title to frame blocks.
+ - The theme form preview is shown in a sandboxed iframe (`srcdoc`), because it now holds editor content. The theme screenshot actions render through `EmailTemplateThemeResource::screenshotHtml()`, with the captured theme's colours, header and footer; for a block template they now show the blocks.
+ - Template View select: internal views (`*_preview`, `layout`, `themed`, `blocks.*`) are no longer offered, and the select is hidden when one view remains. A hidden select keeps the stored `view`.
+ - Upgrade note: if you published the config and it has a `block_types` list, add `LogoBlock`, `HeroTitleBlock`, `SupportBlock` and `SocialLinksBlock` (namespace `Visualbuilder\EmailTemplates\Blocks\Types`) to it. The registry reads the published list before its defaults, so without them the theme header and footer menus offer only Text, Divider / spacer and Saved block. If you published `default_preview.blade.php`, copy the new version: the published one does not show the theme header and footer.
+
 ## 5.7.3 - 2026-11-21
  - The template and theme grid thumbnails fit their card (also released as 5.6.5). The preview image used `->width('100%')`, which in Filament 5 sets the table cell's width, not the image's; it now uses `->imageWidth('100%')`.
 

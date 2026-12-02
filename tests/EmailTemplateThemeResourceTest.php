@@ -181,3 +181,112 @@ it('toggling is_default resets other themes', function () {
     ]);
 });
 
+// header and footer block lists
+function themeFormHeader(): array
+{
+    return [
+        'h1' => ['type' => 'logo', 'data' => ['align' => 'left']],
+        'h2' => ['type' => 'hero_title', 'data' => []],
+    ];
+}
+
+function themeFormFooter(string $url): array
+{
+    return [
+        'f1' => ['type' => 'rich_text', 'data' => ['content' => '<p>Footer text</p>']],
+        'f2' => ['type' => 'social_links', 'data' => ['align' => 'center', 'links' => ['l1' => ['label' => 'LinkedIn', 'url' => $url]]]],
+    ];
+}
+
+function themeFormTheme(): EmailTemplateTheme
+{
+    return EmailTemplateTheme::query()->where('name', 'Modern Bold')->firstOrFail();
+}
+
+it('saves the header and footer block lists of a theme', function () {
+    $this->makeTheme();
+    EmailTemplate::factory()->create();
+    $theme = themeFormTheme();
+
+    livewire(EditEmailTemplateTheme::class, ['record' => $theme->getRouteKey()])
+        ->set('data.header_layout', themeFormHeader())
+        ->set('data.footer_layout', themeFormFooter('https://www.linkedin.com/company/example'))
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    $theme->refresh();
+
+    expect([collect($theme->header_layout)->pluck('type')->all(), collect($theme->footer_layout)->pluck('type')->all()])
+        ->toBe([['logo', 'hero_title'], ['rich_text', 'social_links']]);
+});
+
+it('rejects a social link that is not an http or https address', function () {
+    $this->makeTheme();
+    EmailTemplate::factory()->create();
+    $theme = themeFormTheme();
+
+    livewire(EditEmailTemplateTheme::class, ['record' => $theme->getRouteKey()])
+        ->set('data.footer_layout', themeFormFooter('javascript:alert(1)'))
+        ->call('save')
+        ->assertHasFormErrors(['footer_layout.f2.data.links.l1.url']);
+
+    $theme->refresh();
+
+    expect($theme->footer_layout)->toBeNull();
+});
+
+it('previews the header blocks on the theme form', function () {
+    $this->makeTheme();
+    EmailTemplate::factory()->create();
+    $theme = themeFormTheme();
+
+    // The preview is a sandboxed iframe: the frame HTML is in its escaped srcdoc, never inline in the page.
+    livewire(EditEmailTemplateTheme::class, ['record' => $theme->getRouteKey()])
+        ->assertSeeHtml(e('<!-- LOGO -->'))
+        ->set('data.header_layout', themeFormHeader())
+        ->assertSeeHtml('srcdoc=')
+        ->assertSeeHtml(e('<!-- BLOCK: LOGO -->'))
+        ->assertDontSeeHtml('<!-- BLOCK: LOGO -->')
+        ->assertDontSeeHtml(e('<!-- LOGO -->'));
+});
+
+it('keeps rich text of the theme preview out of the admin page', function () {
+    $this->makeTheme();
+    EmailTemplate::factory()->create();
+    $theme = themeFormTheme();
+
+    livewire(EditEmailTemplateTheme::class, ['record' => $theme->getRouteKey()])
+        ->set('data.footer_layout', [
+            'f1' => ['type' => 'rich_text', 'data' => ['content' => '<p>Footer</p><script>alert(1)</script>']],
+        ])
+        ->assertSeeHtml(e('<script>alert(1)</script>'))
+        ->assertDontSeeHtml('<script>alert(1)</script>');
+});
+
+it('captures a theme screenshot with the theme frame', function () {
+    $this->makeTheme();
+    $template = EmailTemplate::factory()->create();
+
+    $screenshotTheme = EmailTemplateTheme::factory()->create([
+        'name' => 'Screenshot Theme',
+        'is_default' => false,
+        'colours' => [
+            'header_bg_color' => '#123456',
+            'body_bg_color' => '#f4f4f4',
+            'content_bg_color' => '#FFFFFB',
+            'footer_bg_color' => '#34495E',
+            'callout_bg_color' => '#FFC107',
+            'button_bg_color' => '#FFEB3B',
+            'body_color' => '#333333',
+            'callout_color' => '#212121',
+            'button_color' => '#2A2A11',
+            'anchor_color' => '#1E88E5',
+        ],
+        'header_layout' => themeFormHeader(),
+    ]);
+
+    $html = EmailTemplateThemeResource::screenshotHtml($screenshotTheme, $template);
+
+    expect($html)->toContain('<!-- BLOCK: LOGO -->')
+        ->and($html)->toContain('#123456');
+});

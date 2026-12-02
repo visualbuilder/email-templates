@@ -24,6 +24,7 @@ class EmailTemplatesServiceProvider extends PackageServiceProvider
             'create_email_templates_table',
             'add_layout_to_email_templates_table',
             'create_email_blocks_table',
+            'add_frame_layouts_to_email_templates_themes_table',
         ];
 
         if (config('filament-email-templates.multitenancy.enabled')) {

@@ -396,7 +396,7 @@ class EmailTemplate extends Model implements HasMedia
             $data['blocks'] = app(EmailLayoutRenderer::class)->withTheme($this->theme->colours ?? [])->render($this->layout, $models);
         }
 
-        return $data;
+        return $this->theme->withFrameData($data, $models);
     }
 
     /**
@@ -409,14 +409,37 @@ class EmailTemplate extends Model implements HasMedia
     }
 
     /**
-     * The Blade view the email renders with: the block layout view in block
-     * mode, the template's chosen view otherwise.
+     * The Blade view the email renders with: the theme frame view when the
+     * theme has a header or footer list, the block layout view in block mode,
+     * the template's chosen view otherwise. Pass a theme to resolve the view
+     * for a theme other than the template's own.
      */
-    public function renderViewPath(): string
+    public function renderViewPath(?EmailTemplateTheme $theme = null): string
     {
-        return $this->usesLayout()
-            ? config('filament-email-templates.template_view_path').'.layout'
-            : $this->view_path;
+        return $this->frameViewPath(
+            $this->usesLayout()
+                ? config('filament-email-templates.template_view_path').'.layout'
+                : $this->view_path,
+            $theme,
+        );
+    }
+
+    /**
+     * Swaps the default or block layout view for the theme frame view when
+     * the theme has a header or footer list. Any other view is a frame a
+     * developer supplied, so it is returned unchanged and the theme lists
+     * are not applied.
+     */
+    public function frameViewPath(string $viewPath, ?EmailTemplateTheme $theme = null): string
+    {
+        $theme ??= $this->theme;
+        $base = config('filament-email-templates.template_view_path');
+
+        $themeable = [$base.'.layout', $base.'.'.config('filament-email-templates.default_view')];
+
+        return $theme->hasFrameLayout() && in_array($viewPath, $themeable, true)
+            ? $base.'.themed'
+            : $viewPath;
     }
 
     /**

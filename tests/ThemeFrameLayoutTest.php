@@ -1,0 +1,246 @@
+<?php
+
+use Visualbuilder\EmailTemplates\Layout\EmailLayoutRenderer;
+use Visualbuilder\EmailTemplates\Models\EmailBlock;
+use Visualbuilder\EmailTemplates\Models\EmailTemplate;
+use Visualbuilder\EmailTemplates\Models\EmailTemplateTheme;
+use Visualbuilder\EmailTemplates\Tests\Fixtures\LayoutTestCampaignMail;
+use Visualbuilder\EmailTemplates\Tests\Fixtures\LayoutTestMail;
+use Visualbuilder\EmailTemplates\Tests\Models\User;
+
+beforeEach(function () {
+    $this->makeTheme();
+    $this->user = User::factory()->create(['name' => 'Grace Hopper']);
+});
+
+function frameTemplate(?array $layout, array $attributes = []): EmailTemplate
+{
+    return EmailTemplate::factory()->create(array_merge([
+        'key' => 'layout-test',
+        'title' => 'Hello there',
+        'content' => '<p>Classic body for ##user.name##</p>',
+        'layout' => $layout,
+    ], $attributes));
+}
+
+function frameTheme(?array $header, ?array $footer): EmailTemplateTheme
+{
+    $theme = EmailTemplateTheme::query()->where('name', 'Modern Bold')->firstOrFail();
+    $theme->update(['header_layout' => $header, 'footer_layout' => $footer]);
+
+    return $theme;
+}
+
+function frameHeader(): array
+{
+    return [
+        'h1' => ['type' => 'logo', 'data' => ['align' => 'left']],
+        'h2' => ['type' => 'hero_title', 'data' => []],
+    ];
+}
+
+function frameFooter(): array
+{
+    return [
+        'f1' => ['type' => 'rich_text', 'data' => ['content' => '<p>Footer for ##user.name##</p>']],
+        'f2' => ['type' => 'social_links', 'data' => ['align' => 'center', 'links' => [
+            ['label' => 'LinkedIn', 'url' => 'https://www.linkedin.com/company/example'],
+            ['label' => 'Bad', 'url' => 'javascript:alert(1)'],
+        ]]],
+    ];
+}
+
+it('wraps a classic body in the theme header and footer blocks', function () {
+    frameTheme(frameHeader(), frameFooter());
+    frameTemplate(null);
+
+    $mailable = new LayoutTestMail($this->user);
+    $html = $mailable->render();
+
+    expect($mailable->view)->toBe('vb-email-templates::email.themed')
+        ->and($html)->toContain('<!-- BLOCK: LOGO -->')
+        ->toContain('<!-- BLOCK: HERO TITLE -->')
+        ->toContain('Hello there')
+        ->toContain('Classic body for Grace Hopper')
+        ->toContain('Footer for Grace Hopper')
+        ->toContain('href="https://www.linkedin.com/company/example"')
+        ->not->toContain('<!-- LOGO -->')
+        ->not->toContain('<!-- SUPPORT CALLOUT -->')
+        ->not->toContain('<!-- FOOTER -->')
+        ->not->toContain('javascript:')
+        ->and(strpos($html, '<!-- BLOCK: LOGO -->'))->toBeLessThan(strpos($html, 'Classic body'))
+        ->and(strpos($html, 'Classic body'))->toBeLessThan(strpos($html, 'Footer for'));
+});
+
+it('wraps a block body in the theme header and footer blocks', function () {
+    frameTheme(frameHeader(), frameFooter());
+    frameTemplate(['u1' => ['type' => 'rich_text', 'data' => ['content' => '<p>First block for ##user.name##</p>']]]);
+
+    $html = (new LayoutTestMail($this->user))->render();
+
+    expect($html)->toContain('First block for Grace Hopper')
+        ->not->toContain('Classic body')
+        ->and(strpos($html, '<!-- BLOCK: LOGO -->'))->toBeLessThan(strpos($html, 'First block for'))
+        ->and(strpos($html, 'First block for'))->toBeLessThan(strpos($html, 'Footer for'));
+});
+
+it('keeps the fixed header when only the footer has blocks', function () {
+    frameTheme(null, frameFooter());
+    frameTemplate(null);
+
+    expect((new LayoutTestMail($this->user))->render())
+        ->toContain('<!-- LOGO -->')
+        ->toContain('Hello there')
+        ->toContain('Footer for Grace Hopper')
+        ->not->toContain('<!-- SUPPORT CALLOUT -->');
+});
+
+it('keeps the fixed footer when only the header has blocks', function () {
+    frameTheme(frameHeader(), null);
+    frameTemplate(null);
+
+    expect((new LayoutTestMail($this->user))->render())
+        ->toContain('<!-- SUPPORT CALLOUT -->')
+        ->toContain('<!-- FOOTER -->')
+        ->toContain('<!-- BLOCK: LOGO -->')
+        ->not->toContain('<!-- LOGO -->');
+});
+
+it('keeps the unsubscribe line after a footer block list', function () {
+    frameTheme(null, frameFooter());
+    frameTemplate(null);
+
+    $html = (new LayoutTestCampaignMail($this->user))->render();
+
+    expect($html)->toContain('<!-- UNSUBSCRIBE -->')
+        ->toContain('<a href="https://example.com/unsubscribe/abc123"')
+        ->and(strpos($html, 'Footer for'))->toBeLessThan(strpos($html, '<!-- UNSUBSCRIBE -->'));
+});
+
+it('renders a balanced table structure through the themed view', function (?array $header, ?array $footer) {
+    frameTheme($header, $footer);
+    frameTemplate(null);
+
+    $html = (new LayoutTestMail($this->user))->render();
+
+    expect(substr_count($html, '<table'))->toBe(substr_count($html, '</table>'))
+        ->and(substr_count($html, '<tr'))->toBe(substr_count($html, '</tr>'));
+})->with([
+    'header and footer' => [frameHeader(), frameFooter()],
+    'header only' => [frameHeader(), null],
+    'footer only' => [null, frameFooter()],
+]);
+
+it('uses the themed view for the default and layout views of a theme with lists', function () {
+    $theme = frameTheme(frameHeader(), null);
+    $template = frameTemplate(null);
+
+    expect($template->frameViewPath('vb-email-templates::email.default'))->toBe('vb-email-templates::email.themed')
+        ->and($template->frameViewPath('vb-email-templates::email.layout'))->toBe('vb-email-templates::email.themed')
+        ->and($template->renderViewPath())->toBe('vb-email-templates::email.themed')
+        ->and($theme->hasFrameLayout())->toBeTrue();
+});
+
+it('keeps a developer view for a theme with lists', function () {
+    frameTheme(frameHeader(), frameFooter());
+    $template = frameTemplate(null, ['view' => 'letter']);
+
+    expect($template->renderViewPath())->toBe('vb-email-templates::email.letter')
+        ->and($template->frameViewPath($template->view_path))->toBe('vb-email-templates::email.letter');
+});
+
+it('keeps the default and layout views for a theme without lists', function (?array $header, ?array $footer) {
+    $theme = frameTheme($header, $footer);
+    $template = frameTemplate(null);
+
+    expect($theme->hasFrameLayout())->toBeFalse()
+        ->and($template->frameViewPath('vb-email-templates::email.default'))->toBe('vb-email-templates::email.default')
+        ->and($template->frameViewPath('vb-email-templates::email.layout'))->toBe('vb-email-templates::email.layout');
+})->with([
+    'null lists' => [null, null],
+    'empty lists' => [[], []],
+]);
+
+it('resolves the view for a theme other than the template\'s own', function () {
+    $template = frameTemplate(null);
+    $other = EmailTemplateTheme::factory()->create(['name' => 'Other', 'header_layout' => frameHeader()]);
+
+    expect($template->renderViewPath())->toBe('vb-email-templates::email.default')
+        ->and($template->renderViewPath($other))->toBe('vb-email-templates::email.themed');
+});
+
+it('adds the rendered header blocks to the preview data', function () {
+    frameTheme(frameHeader(), null);
+
+    $data = frameTemplate(null)->getEmailPreviewData();
+
+    expect($data['headerBlocks'])->toBeString()->toContain('<!-- BLOCK: LOGO -->')
+        ->and($data['headerBlocks'])->toContain('Hello there')
+        ->and($data['footerBlocks'])->toBeNull();
+});
+
+it('leaves the header blocks null in the preview data of a theme without a header list', function () {
+    $data = frameTemplate(null)->getEmailPreviewData();
+
+    expect($data['headerBlocks'])->toBeNull()
+        ->and($data['footerBlocks'])->toBeNull();
+});
+
+it('places the logo at the stored position and centres an unknown one', function () {
+    $renderer = app(EmailLayoutRenderer::class)->withFrame(['logo' => 'https://example.com/logo.png', 'title' => '']);
+
+    $right = $renderer->renderBlock('logo', ['align' => 'right'], null);
+    $unknown = $renderer->renderBlock('logo', ['align' => '"><script>'], null);
+
+    expect($right)->toContain('align="right"')
+        ->toContain('margin: 0 0 0 auto;')
+        ->toContain('src="https://example.com/logo.png"')
+        ->and($unknown)->toContain('<td align="center" valign="top"')
+        ->not->toContain('script');
+});
+
+it('shows the configured logo when a logo block has no frame', function () {
+    config(['filament-email-templates.logo' => 'media/email-templates/logo.png']);
+
+    expect(app(EmailLayoutRenderer::class)->renderBlock('logo', ['align' => 'center'], null))
+        ->toContain('src="'.asset('media/email-templates/logo.png').'"');
+});
+
+it('shows a stand-in title in a preview and nothing in a send without a title', function () {
+    $renderer = app(EmailLayoutRenderer::class)->withTheme(EmailTemplateTheme::query()->firstOrFail()->colours);
+
+    expect($renderer->renderBlock('hero_title', [], null))->toContain('Email title')
+        ->and($renderer->renderBlock('hero_title', [], $this->user))->not->toContain('Email title');
+});
+
+it('renders the support details through the support part', function () {
+    $renderer = app(EmailLayoutRenderer::class)->withTheme(EmailTemplateTheme::query()->firstOrFail()->colours);
+
+    expect($renderer->renderBlock('support', [], null))
+        ->toContain('<!-- BLOCK: SUPPORT -->')
+        ->toContain('<!-- SUPPORT CALLOUT -->');
+});
+
+it('keeps the frame for blocks inside a saved block', function () {
+    $block = EmailBlock::create([
+        'name' => 'Saved footer',
+        'is_active' => true,
+        'layout' => ['s1' => ['type' => 'rich_text', 'data' => ['content' => '<p>Saved footer for ##user.name##</p>']]],
+    ]);
+    frameTheme(null, ['f1' => ['type' => 'saved_block', 'data' => ['email_block_id' => $block->id]]]);
+    frameTemplate(null);
+
+    expect((new LayoutTestMail($this->user))->render())->toContain('Saved footer for Grace Hopper');
+});
+
+it('escapes a social link label and address', function () {
+    $html = app(EmailLayoutRenderer::class)->renderBlock('social_links', ['align' => 'left', 'links' => [
+        ['label' => '<b>X</b>', 'url' => 'https://example.com/?a=1&b="2"'],
+        ['label' => 'Second', 'url' => 'https://example.com/second'],
+    ]], null);
+
+    expect($html)->toContain('&lt;b&gt;X&lt;/b&gt;')
+        ->toContain('href="https://example.com/?a=1&amp;b=&quot;2&quot;"')
+        ->toContain('&nbsp;|&nbsp;')
+        ->not->toContain('<b>X</b>');
+});

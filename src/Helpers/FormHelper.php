@@ -2,6 +2,7 @@
 
 namespace Visualbuilder\EmailTemplates\Helpers;
 
+use Illuminate\Support\Str;
 use Visualbuilder\EmailTemplates\Contracts\FormHelperInterface;
 
 class FormHelper implements FormHelperInterface
@@ -30,6 +31,10 @@ class FormHelper implements FormHelperInterface
                 return self::getFiles($directory, $directory);
             })
             ->unique()
+            // Internal views are not frames an admin can choose.
+            ->reject(fn (string $name): bool => Str::endsWith($name, '_preview')
+                || in_array($name, ['layout', 'themed'], true)
+                || Str::startsWith($name, 'blocks.'))
             ->values()
             ->toArray();
 
