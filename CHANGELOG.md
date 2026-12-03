@@ -2,6 +2,9 @@
 
 All notable changes to `email-templates` will be documented in this file
 
+## 5.8.1 - 2026-12-03
+ - The hidden preheader shows the template's preheader text. The `_body` and `_body_open` parts read `$data['preHeaderText']`, the key every data builder sets; they read `$data['preheader']` before, so the preheader was always empty. If you published `email/parts/_body.blade.php` or `_body_open.blade.php`, make the same change in your copy.
+
 ## 5.8.0 - 2026-12-02
  - Theme header and footer. A theme can replace the fixed header (logo, hero title) and footer (support block, footer links) with its own block lists, edited on the theme form with the block composer. New nullable JSON columns `header_layout` and `footer_layout` on the themes table (stub `add_frame_layouts_to_email_templates_themes_table`). An empty list keeps the standard part. A theme with both lists empty renders through the unchanged `default` and `layout` views, so its HTML is the same as in 5.7.
  - New frame block types, offered only in a theme header or footer: `logo` (Logo, with a position), `hero_title` (Email title), `support` (Support details) and `social_links` (Social links, text links with an `http(s)://` address). The frame menu is `EmailBlockRegistry::FRAME_TYPES`; `EmailBlockRegistry::body()` and `frame()` list the types for an email body and for a theme header or footer. `EmailLayoutBuilder::frame()` builds a header or footer field; `EmailLayoutBuilder::make()` no longer offers the frame-only types.
