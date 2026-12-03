@@ -244,3 +244,42 @@ it('escapes a social link label and address', function () {
         ->toContain('&nbsp;|&nbsp;')
         ->not->toContain('<b>X</b>');
 });
+
+it('sends the template preheader in a classic email', function () {
+    frameTemplate(null, ['preheader' => 'Read me first ##user.name##']);
+
+    $mailable = new LayoutTestMail($this->user);
+    $html = $mailable->render();
+
+    expect($mailable->view)->toBe('vb-email-templates::email.default')
+        ->and($html)->toMatch('/<!-- HIDDEN PREHEADER TEXT -->\s*<div[^>]*>\s*Read me first Grace Hopper\s*<\/div>/');
+});
+
+it('sends the template preheader in a block email', function () {
+    frameTemplate(['u1' => ['type' => 'rich_text', 'data' => ['content' => '<p>x</p>']]], ['preheader' => 'Read me first ##user.name##']);
+
+    $mailable = new LayoutTestMail($this->user);
+    $html = $mailable->render();
+
+    expect($mailable->view)->toBe('vb-email-templates::email.layout')
+        ->and($html)->toMatch('/<!-- HIDDEN PREHEADER TEXT -->\s*<div[^>]*>\s*Read me first Grace Hopper\s*<\/div>/');
+});
+
+it('sends the template preheader under a theme header list', function () {
+    frameTheme(frameHeader(), null);
+    frameTemplate(null, ['preheader' => 'Read me first ##user.name##']);
+
+    $mailable = new LayoutTestMail($this->user);
+    $html = $mailable->render();
+
+    expect($mailable->view)->toBe('vb-email-templates::email.themed')
+        ->and($html)->toContain('<!-- BLOCK: LOGO -->')
+        ->toMatch('/<!-- HIDDEN PREHEADER TEXT -->\s*<div[^>]*>\s*Read me first Grace Hopper\s*<\/div>/');
+});
+
+it('shows the template preheader in the template preview', function () {
+    $template = frameTemplate(null, ['preheader' => 'Read me first']);
+
+    expect(base64_decode($template->getBase64EmailPreviewData()))
+        ->toMatch('/<!-- HIDDEN PREHEADER TEXT -->\s*<div[^>]*>\s*Read me first\s*<\/div>/');
+});
