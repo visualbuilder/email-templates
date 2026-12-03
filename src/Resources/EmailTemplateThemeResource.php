@@ -26,6 +26,7 @@ use Filament\Tables\Table;
 use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Illuminate\Support\Facades\Log;
 use Visualbuilder\EmailTemplates\EmailTemplatesPlugin;
 use Visualbuilder\EmailTemplates\Models\EmailTemplate;
 use Visualbuilder\EmailTemplates\Models\EmailTemplateTheme;
@@ -123,41 +124,51 @@ class EmailTemplateThemeResource extends Resource
                                                 ->schema([
                                                         ColorPicker::make('colours.header_bg_color')
                                                                 ->label(__('vb-email-templates::email-templates.theme-form-fields-labels.header-bg'))
+                                                                ->hexColor()
                                                                 ->live(),
 
                                                         ColorPicker::make('colours.body_bg_color')
                                                                 ->label(__('vb-email-templates::email-templates.theme-form-fields-labels.body-bg'))
+                                                                ->hexColor()
                                                                 ->live(),
 
                                                         ColorPicker::make('colours.content_bg_color')
                                                                 ->label(__('vb-email-templates::email-templates.theme-form-fields-labels.content-bg'))
+                                                                ->hexColor()
                                                                 ->live(),
 
                                                         ColorPicker::make('colours.footer_bg_color')
-                                                                ->label(__('vb-email-templates::email-templates.theme-form-fields-labels.footer-bg')),
+                                                                ->label(__('vb-email-templates::email-templates.theme-form-fields-labels.footer-bg'))
+                                                                ->hexColor(),
 
                                                         ColorPicker::make('colours.callout_bg_color')
                                                                 ->label(__('vb-email-templates::email-templates.theme-form-fields-labels.callout-bg'))
+                                                                ->hexColor()
                                                                 ->live(),
 
                                                         ColorPicker::make('colours.button_bg_color')
                                                                 ->label(__('vb-email-templates::email-templates.theme-form-fields-labels.button-bg'))
+                                                                ->hexColor()
                                                                 ->live(),
 
                                                         ColorPicker::make('colours.body_color')
                                                                 ->label(__('vb-email-templates::email-templates.theme-form-fields-labels.body-color'))
+                                                                ->hexColor()
                                                                 ->live(),
 
                                                         ColorPicker::make('colours.callout_color')
                                                                 ->label(__('vb-email-templates::email-templates.theme-form-fields-labels.callout-color'))
+                                                                ->hexColor()
                                                                 ->live(),
 
                                                         ColorPicker::make('colours.button_color')
                                                                 ->label(__('vb-email-templates::email-templates.theme-form-fields-labels.button-color'))
+                                                                ->hexColor()
                                                                 ->live(),
 
                                                         ColorPicker::make('colours.anchor_color')
                                                                 ->label(__('vb-email-templates::email-templates.theme-form-fields-labels.anchor-color'))
+                                                                ->hexColor()
                                                                 ->live(),
                                                 ]),
 
@@ -308,7 +319,7 @@ class EmailTemplateThemeResource extends Resource
                                                     \Visualbuilder\EmailTemplates\Jobs\CaptureEmailScreenshot::dispatch($record, $html);
                                                     $dispatched++;
                                                 } catch (\Throwable $e) {
-                                                    // Skip themes that fail to render
+                                                    Log::warning('Email theme screenshot skipped: the theme failed to render.', ['theme_id' => $record->getKey(), 'exception' => $e]);
                                                 }
                                             }
 

@@ -4,11 +4,19 @@ use Filament\Actions;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ForceDeleteAction;
 use Filament\Actions\RestoreAction;
+use Filament\Actions\Testing\TestAction;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Queue;
 
 use function Pest\Laravel\get;
 use function Pest\Livewire\livewire;
 
+use Visualbuilder\EmailTemplates\EmailTemplatesPlugin;
+use Visualbuilder\EmailTemplates\Jobs\CaptureEmailScreenshot;
 use Visualbuilder\EmailTemplates\Models\EmailTemplate;
+use Visualbuilder\EmailTemplates\Models\EmailTemplateTheme;
+use Visualbuilder\EmailTemplates\Tests\Fixtures\TemplateEditPolicy;
 use Visualbuilder\EmailTemplates\Resources\EmailTemplateResource;
 use Visualbuilder\EmailTemplates\Resources\EmailTemplateResource\Pages\CreateEmailTemplate;
 use Visualbuilder\EmailTemplates\Resources\EmailTemplateResource\Pages\EditEmailTemplate;
@@ -436,4 +444,61 @@ it('previews a layout template with every block', function () {
     livewire(EditEmailTemplate::class, ['record' => $template->getRouteKey()])
         ->callAction('preview')
         ->assertSuccessful();
+});
+
+// screenshot capture needs the edit permission
+it('offers the template screenshot capture only for a template the user may edit', function () {
+    $editable = EmailTemplate::factory()->create(['name' => 'Editable']);
+    $locked = EmailTemplate::factory()->create(['name' => 'Locked']);
+
+    EmailTemplatesPlugin::get()->screenshotCapture(fn (string $html): ?array => null);
+    Gate::policy(EmailTemplate::class, TemplateEditPolicy::class);
+
+    livewire(ListEmailTemplates::class)
+        ->assertActionVisible(TestAction::make('captureScreenshot')->table($editable))
+        ->assertActionHidden(TestAction::make('captureScreenshot')->table($locked));
+});
+
+it('queues bulk template screenshots only for the templates the user may edit', function () {
+    $this->makeTheme();
+    $editable = EmailTemplate::factory()->create(['name' => 'Editable']);
+    $locked = EmailTemplate::factory()->create(['name' => 'Locked']);
+
+    EmailTemplatesPlugin::get()->screenshotCapture(fn (string $html): ?array => null);
+    Gate::policy(EmailTemplate::class, TemplateEditPolicy::class);
+    Queue::fake();
+
+    livewire(ListEmailTemplates::class)
+        ->selectTableRecords([$editable->id, $locked->id])
+        ->callAction(TestAction::make('captureScreenshots')->table()->bulk());
+
+    Queue::assertPushed(CaptureEmailScreenshot::class, 1);
+    Queue::assertPushed(CaptureEmailScreenshot::class, fn (CaptureEmailScreenshot $job): bool => $job->record->is($editable));
+});
+
+it('logs a template that fails to render in a bulk screenshot capture', function () {
+    // The factory colours are '{}', so a template on this theme fails to render.
+    $broken = EmailTemplateTheme::factory()->create(['name' => 'Broken']);
+    $template = EmailTemplate::factory()->create([
+        config('filament-email-templates.theme_table_name').'_id' => $broken->id,
+    ]);
+
+    EmailTemplatesPlugin::get()->screenshotCapture(fn (string $html): ?array => null);
+    Queue::fake();
+    Log::spy();
+
+    livewire(ListEmailTemplates::class)
+        ->selectTableRecords([$template->id])
+        ->callAction(TestAction::make('captureScreenshots')->table()->bulk());
+
+    Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message, array $context): bool => $context['email_template_id'] === $template->id);
+    Queue::assertNotPushed(CaptureEmailScreenshot::class);
+});
+
+it('gives the email preview iframe an accessible title', function () {
+    $this->makeTheme();
+
+    $html = view('vb-email-templates::forms.components.iframe', ['record' => EmailTemplate::factory()->create()])->render();
+
+    expect($html)->toContain('title="Email preview"');
 });

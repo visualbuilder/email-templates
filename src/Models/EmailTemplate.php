@@ -272,6 +272,28 @@ class EmailTemplate extends Model implements HasMedia
     }
 
     /**
+     * Forgets the cached copy of every template that renders with the theme. A template without a
+     * theme renders with the default theme, and which theme is the default may have just changed,
+     * so those are always included.
+     */
+    public static function clearEmailTemplateCacheForTheme(EmailTemplateTheme $theme): void
+    {
+        $themeKey = config('filament-email-templates.theme_table_name').'_id';
+        $columns = ['id', 'key', 'language'];
+
+        if (static::isMultitenancyEnabled()) {
+            $columns[] = static::getTenantForeignKeyName();
+        }
+
+        static::query()
+            ->withoutGlobalScopes()
+            ->without('theme')
+            ->where(fn ($query) => $query->where($themeKey, $theme->getKey())->orWhereNull($themeKey))
+            ->get($columns)
+            ->each(fn (self $template) => static::clearEmailTemplateCache($template->key, $template->language, static::getTenantIdFromModel($template)));
+    }
+
+    /**
      * Delete compiled view files for a specific email template.
      *
      * @param string $key The template key
