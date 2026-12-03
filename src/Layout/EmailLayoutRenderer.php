@@ -19,6 +19,9 @@ class EmailLayoutRenderer
     /** @var array<string, mixed> */
     protected array $theme = [];
 
+    /** @var array{logo?: string, title?: string} */
+    protected array $frame = [];
+
     public function __construct(protected EmailBlockRegistry $registry) {}
 
     /**
@@ -28,6 +31,19 @@ class EmailLayoutRenderer
     {
         $clone = clone $this;
         $clone->theme = $colours;
+
+        return $clone;
+    }
+
+    /**
+     * The template's logo URL and title, for the theme header and footer blocks that show them.
+     *
+     * @param  array{logo?: string, title?: string}  $frame
+     */
+    public function withFrame(array $frame): static
+    {
+        $clone = clone $this;
+        $clone->frame = $frame;
 
         return $clone;
     }
@@ -63,6 +79,6 @@ class EmailLayoutRenderer
             return '';
         }
 
-        return $definition->render($data, new BlockRenderContext($this, $this->theme, $models, BlockRenderMode::Email, $depth));
+        return $definition->render($data, new BlockRenderContext($this, $this->theme, $models, BlockRenderMode::Email, $depth, $this->frame));
     }
 }

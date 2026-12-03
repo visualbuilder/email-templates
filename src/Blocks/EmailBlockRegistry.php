@@ -9,9 +9,13 @@ use Visualbuilder\EmailTemplates\Blocks\Contracts\EmailBlockDefinition;
 use Visualbuilder\EmailTemplates\Blocks\Types\ButtonBlock;
 use Visualbuilder\EmailTemplates\Blocks\Types\DividerBlock;
 use Visualbuilder\EmailTemplates\Blocks\Types\HeroBlock;
+use Visualbuilder\EmailTemplates\Blocks\Types\HeroTitleBlock;
 use Visualbuilder\EmailTemplates\Blocks\Types\ImageBlock;
+use Visualbuilder\EmailTemplates\Blocks\Types\LogoBlock;
 use Visualbuilder\EmailTemplates\Blocks\Types\RichTextBlock;
 use Visualbuilder\EmailTemplates\Blocks\Types\SavedBlock;
+use Visualbuilder\EmailTemplates\Blocks\Types\SocialLinksBlock;
+use Visualbuilder\EmailTemplates\Blocks\Types\SupportBlock;
 use Visualbuilder\EmailTemplates\Blocks\Types\TwoColumnBlock;
 
 /**
@@ -35,7 +39,17 @@ class EmailBlockRegistry
         ImageBlock::class,
         DividerBlock::class,
         SavedBlock::class,
+        LogoBlock::class,
+        HeroTitleBlock::class,
+        SupportBlock::class,
+        SocialLinksBlock::class,
     ];
+
+    /** @var array<int, string> The "Add block" menu of a theme header or footer, in order. */
+    public const FRAME_TYPES = ['logo', 'hero_title', 'support', 'rich_text', 'social_links', 'divider', 'saved_block'];
+
+    /** @var array<int, string> Block types offered only in a theme header or footer, never in an email body. */
+    public const FRAME_ONLY_TYPES = ['logo', 'hero_title', 'support', 'social_links'];
 
     /** @var array<int, string> */
     protected array $registered = [];
@@ -94,5 +108,30 @@ class EmailBlockRegistry
     public function nestable(): array
     {
         return array_filter($this->all(), fn (EmailBlockDefinition $definition): bool => $definition->nestable());
+    }
+
+    /**
+     * Block types offered in an email body: every type except the frame-only ones.
+     *
+     * @return array<string, EmailBlockDefinition>
+     */
+    public function body(): array
+    {
+        return array_diff_key($this->all(), array_flip(self::FRAME_ONLY_TYPES));
+    }
+
+    /**
+     * Block types offered in a theme header or footer, in FRAME_TYPES order.
+     *
+     * @return array<string, EmailBlockDefinition>
+     */
+    public function frame(): array
+    {
+        $definitions = $this->all();
+
+        return collect(self::FRAME_TYPES)
+            ->filter(fn (string $name): bool => isset($definitions[$name]))
+            ->mapWithKeys(fn (string $name): array => [$name => $definitions[$name]])
+            ->all();
     }
 }

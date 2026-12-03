@@ -1,0 +1,38 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        $table = config('filament-email-templates.theme_table_name');
+
+        if (! Schema::hasColumn($table, 'header_layout')) {
+            Schema::table($table, function (Blueprint $table) {
+                $table->json('header_layout')->nullable()->after('colours');
+            });
+        }
+
+        if (! Schema::hasColumn($table, 'footer_layout')) {
+            Schema::table($table, function (Blueprint $table) {
+                $table->json('footer_layout')->nullable()->after('header_layout');
+            });
+        }
+    }
+
+    public function down(): void
+    {
+        $table = config('filament-email-templates.theme_table_name');
+
+        foreach (['footer_layout', 'header_layout'] as $column) {
+            if (Schema::hasColumn($table, $column)) {
+                Schema::table($table, function (Blueprint $table) use ($column) {
+                    $table->dropColumn($column);
+                });
+            }
+        }
+    }
+};

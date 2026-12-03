@@ -16,6 +16,7 @@ use Filament\Pages\Enums\SubNavigationPosition;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Tables;
@@ -29,6 +30,7 @@ use Visualbuilder\EmailTemplates\EmailTemplatesPlugin;
 use Visualbuilder\EmailTemplates\Models\EmailTemplate;
 use Visualbuilder\EmailTemplates\Models\EmailTemplateTheme;
 use Visualbuilder\EmailTemplates\Resources\EmailTemplateThemeResource\Pages;
+use Visualbuilder\EmailTemplates\Resources\Schemas\EmailLayoutBuilder;
 
 class EmailTemplateThemeResource extends Resource
 {
@@ -161,6 +163,17 @@ class EmailTemplateThemeResource extends Resource
 
                                 ])
                                 ->columnSpan(['lg' => 1]),
+
+                        Section::make(__('Header and footer'))
+                                ->schema([
+                                        EmailLayoutBuilder::frame('header_layout', 'Header'),
+                                        Text::make(__('Leave the header empty to use the standard logo and title.'))
+                                                ->key('header_note'),
+                                        EmailLayoutBuilder::frame('footer_layout', 'Footer'),
+                                        Text::make(__('Leave the footer empty to use the standard support details and footer links. Campaign sends add an unsubscribe link below the footer, which cannot be removed.'))
+                                                ->key('footer_note'),
+                                ])
+                                ->columnSpanFull(),
                 ])->columns(3);
     }
 
@@ -169,6 +182,15 @@ class EmailTemplateThemeResource extends Resource
         $emailTemplate = EmailTemplate::first();
 
         return $emailTemplate->getEmailPreviewData();
+    }
+
+    /**
+     * The HTML a theme screenshot is taken from: the template rendered with the captured theme's
+     * colours, header and footer, whichever theme the template itself uses.
+     */
+    public static function screenshotHtml(EmailTemplateTheme $theme, EmailTemplate $emailTemplate): string
+    {
+        return view($emailTemplate->renderViewPath($theme), ['data' => $emailTemplate->getEmailPreviewData($theme)])->render();
     }
 
     public static function table(Table $table): Table
@@ -214,6 +236,8 @@ class EmailTemplateThemeResource extends Resource
                                 ->icon('heroicon-o-camera')
                                 ->color('info')
                                 ->visible(fn () => EmailTemplatesPlugin::get()->hasScreenshotCapture())
+                                // The capture replaces the theme's screenshot, so it needs the edit permission.
+                                ->authorize(fn (EmailTemplateTheme $record): bool => static::canEdit($record))
                                 ->action(function ($record): void {
                                     $emailTemplate = EmailTemplate::first();
 
@@ -226,10 +250,7 @@ class EmailTemplateThemeResource extends Resource
                                         return;
                                     }
 
-                                    // Render the email HTML with this theme's colours
-                                    $data = $emailTemplate->getEmailPreviewData();
-                                    $data['theme'] = $record->colours;
-                                    $html = view($emailTemplate->view_path, ['data' => $data])->render();
+                                    $html = self::screenshotHtml($record, $emailTemplate);
 
                                     $callback = EmailTemplatesPlugin::get()->getScreenshotCaptureCallback();
                                     $result = $callback($html);
@@ -265,6 +286,7 @@ class EmailTemplateThemeResource extends Resource
                                         ->icon('heroicon-o-camera')
                                         ->color('info')
                                         ->visible(fn () => EmailTemplatesPlugin::get()->hasScreenshotCapture())
+                                        ->authorizeIndividualRecords(fn (EmailTemplateTheme $record): bool => static::canEdit($record))
                                         ->deselectRecordsAfterCompletion()
                                         ->action(function (\Illuminate\Database\Eloquent\Collection $records): void {
                                             $emailTemplate = EmailTemplate::first();
@@ -281,9 +303,7 @@ class EmailTemplateThemeResource extends Resource
 
                                             foreach ($records as $record) {
                                                 try {
-                                                    $data = $emailTemplate->getEmailPreviewData();
-                                                    $data['theme'] = $record->colours;
-                                                    $html = view($emailTemplate->view_path, ['data' => $data])->render();
+                                                    $html = self::screenshotHtml($record, $emailTemplate);
 
                                                     \Visualbuilder\EmailTemplates\Jobs\CaptureEmailScreenshot::dispatch($record, $html);
                                                     $dispatched++;

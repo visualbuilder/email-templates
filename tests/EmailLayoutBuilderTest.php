@@ -20,11 +20,23 @@ function previewDocument(string $html): string
     return html_entity_decode($match[1], ENT_QUOTES | ENT_HTML5);
 }
 
-it('has one builder block per registered block type', function () {
+it('has one builder block per body block type', function () {
     $blocks = builderBlocks(EmailLayoutBuilder::make());
 
     expect(array_map(fn (EmailBuilderBlock $block) => $block->getName(), $blocks))
-        ->toBe(array_keys(app(EmailBlockRegistry::class)->all()));
+        ->toBe(array_keys(app(EmailBlockRegistry::class)->body()));
+});
+
+it('offers only frame block types in a frame builder', function () {
+    $names = array_map(fn ($block) => $block->getName(), builderBlocks(EmailLayoutBuilder::frame('header_layout', 'Header')));
+
+    expect($names)->toBe(EmailBlockRegistry::FRAME_TYPES);
+});
+
+it('leaves frame-only types out of the email body builder', function () {
+    $names = array_map(fn ($block) => $block->getName(), builderBlocks(EmailLayoutBuilder::make()));
+
+    expect(array_intersect($names, EmailBlockRegistry::FRAME_ONLY_TYPES))->toBe([]);
 });
 
 it('leaves saved blocks out when saved blocks are not allowed', function () {

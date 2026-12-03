@@ -35,3 +35,6 @@ it('recursively collects blade views and ignores underscore directories', functi
     File::deleteDirectory($baseDir);
 });
 
+it('offers only frame views in the template view options', function () {
+    expect((new FormHelper)->getTemplateViewOptions())->toBe(['default' => 'default']);
+});

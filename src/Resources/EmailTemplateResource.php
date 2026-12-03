@@ -299,7 +299,8 @@ class EmailTemplateResource extends Resource
                                                                                 ->options($templates)
                                                                                 ->default(current($templates))
                                                                                 ->searchable()
-                                                                                ->required(),
+                                                                                ->required()
+                                                                                ->visible(fn (): bool => count($templates) > 1),
 
                                                                         Select::make(config('filament-email-templates.theme_table_name').'_id')
                                                                                 ->label(__('vb-email-templates::email-templates.form-fields-labels.theme'))
@@ -349,14 +350,14 @@ class EmailTemplateResource extends Resource
                                                                                 ->default("<p>Dear ##user.first_name##, </p>")
                                                                                 ->visible(fn (Get $get): bool => ! $get('use_layout')),
 
-                                                                        Text::make(__('Header: the theme logo and the title above are always shown.'))
+                                                                        Text::make(__('Header: the theme header is shown above the body.'))
                                                                                 ->key('layout_header')
                                                                                 ->visible(fn (Get $get): bool => (bool) $get('use_layout')),
 
                                                                         EmailLayoutBuilder::make('layout')
                                                                                 ->visible(fn (Get $get): bool => (bool) $get('use_layout')),
 
-                                                                        Text::make(__('Footer: the "Need help?" block, footer links and address are always shown. Campaign sends also add an unsubscribe link, which cannot be removed.'))
+                                                                        Text::make(__('Footer: the theme footer is shown below the body. Campaign sends also add an unsubscribe link, which cannot be removed.'))
                                                                                 ->key('layout_footer')
                                                                                 ->visible(fn (Get $get): bool => (bool) $get('use_layout')),
 

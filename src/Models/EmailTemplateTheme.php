@@ -10,6 +10,7 @@ use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Visualbuilder\EmailTemplates\Database\Factories\EmailTemplateThemeFactory;
+use Visualbuilder\EmailTemplates\Layout\EmailLayoutRenderer;
 
 class EmailTemplateTheme extends Model implements HasMedia
 {
@@ -25,6 +26,8 @@ class EmailTemplateTheme extends Model implements HasMedia
     protected $fillable = [
         'name',
         'colours',
+        'header_layout',
+        'footer_layout',
         'is_default',
     ];
 
@@ -36,6 +39,8 @@ class EmailTemplateTheme extends Model implements HasMedia
     protected $casts = [
         'id' => 'integer',
         'colours' => 'array',
+        'header_layout' => 'array',
+        'footer_layout' => 'array',
         'deleted_at' => 'datetime:Y-m-d H:i:s',
     ];
 
@@ -115,6 +120,57 @@ class EmailTemplateTheme extends Model implements HasMedia
         $fk = EmailTemplate::getTenantForeignKeyName();
 
         return is_null($this->$fk);
+    }
+
+    /**
+     * True when the theme has its own header or footer block list. An empty list counts as none.
+     */
+    public function hasFrameLayout(): bool
+    {
+        return (is_array($this->header_layout) && $this->header_layout !== [])
+            || (is_array($this->footer_layout) && $this->footer_layout !== []);
+    }
+
+    /**
+     * Renders header and footer block lists to email table rows. A null or empty list gives null,
+     * which tells the frame view to use the standard part.
+     *
+     * @param  array<array-key, mixed>|null  $headerLayout
+     * @param  array<array-key, mixed>|null  $footerLayout
+     * @param  array<string, mixed>  $data  The view data of the email: theme colours, logo and title are read from it.
+     * @param  object|array<string, mixed>|null  $models  Token sources; null leaves tokens as they are (a form preview).
+     * @return array{headerBlocks: ?string, footerBlocks: ?string}
+     */
+    public static function frameBlocks(?array $headerLayout, ?array $footerLayout, array $data, object|array|null $models): array
+    {
+        $renderer = app(EmailLayoutRenderer::class)
+            ->withTheme(is_array($data['theme'] ?? null) ? $data['theme'] : [])
+            ->withFrame([
+                'logo' => (string) ($data['logo'] ?? ''),
+                'title' => (string) ($data['title'] ?? ''),
+            ]);
+
+        $render = fn (?array $layout): ?string => is_array($layout) && $layout !== []
+            ? $renderer->render($layout, $models)
+            : null;
+
+        return [
+            'headerBlocks' => $render($headerLayout),
+            'footerBlocks' => $render($footerLayout),
+        ];
+    }
+
+    /**
+     * Adds this theme's rendered header and footer blocks to the view data of an email. Both keys
+     * are always set, so data built for another theme gets this theme's blocks.
+     *
+     * @param  array<string, mixed>  $data
+     * @param  object|array<string, mixed>|null  $models
+     * @return array<string, mixed>
+     */
+    public function withFrameData(array $data, object|array|null $models): array
+    {
+        return array_merge($data, self::frameBlocks($this->header_layout, $this->footer_layout, $data, $models));
     }
 
     protected static function newFactory()

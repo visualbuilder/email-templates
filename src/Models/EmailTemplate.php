@@ -366,10 +366,14 @@ class EmailTemplate extends Model implements HasMedia
     }
 
     /**
+     * The view data of the preview. Pass a theme to render the colours, the body blocks and the
+     * header and footer with a theme other than the template's own.
+     *
      * @return array
      */
-    public function getEmailPreviewData()
+    public function getEmailPreviewData(?EmailTemplateTheme $theme = null)
     {
+        $theme ??= $this->theme;
         $models = self::createEmailPreviewData();
 
         $previewOverrides = config('filament-email-templates.preview_data', []);
@@ -388,15 +392,15 @@ class EmailTemplate extends Model implements HasMedia
             'subject' => TokenHelper::replace($applyOverrides($this->subject ?? ''), $models),
             'preHeaderText' => TokenHelper::replace($applyOverrides($this->preheader ?? ''), $models),
             'title' => TokenHelper::replace($applyOverrides($this->title ?? ''), $models),
-            'theme' => $this->theme->colours,
+            'theme' => $theme->colours,
             'logo' => $this->logo,
         ];
 
         if ($this->usesLayout()) {
-            $data['blocks'] = app(EmailLayoutRenderer::class)->withTheme($this->theme->colours ?? [])->render($this->layout, $models);
+            $data['blocks'] = app(EmailLayoutRenderer::class)->withTheme($theme->colours ?? [])->render($this->layout, $models);
         }
 
-        return $data;
+        return $theme->withFrameData($data, $models);
     }
 
     /**
@@ -409,14 +413,37 @@ class EmailTemplate extends Model implements HasMedia
     }
 
     /**
-     * The Blade view the email renders with: the block layout view in block
-     * mode, the template's chosen view otherwise.
+     * The Blade view the email renders with: the theme frame view when the
+     * theme has a header or footer list, the block layout view in block mode,
+     * the template's chosen view otherwise. Pass a theme to resolve the view
+     * for a theme other than the template's own.
      */
-    public function renderViewPath(): string
+    public function renderViewPath(?EmailTemplateTheme $theme = null): string
     {
-        return $this->usesLayout()
-            ? config('filament-email-templates.template_view_path').'.layout'
-            : $this->view_path;
+        return $this->frameViewPath(
+            $this->usesLayout()
+                ? config('filament-email-templates.template_view_path').'.layout'
+                : $this->view_path,
+            $theme,
+        );
+    }
+
+    /**
+     * Swaps the default or block layout view for the theme frame view when
+     * the theme has a header or footer list. Any other view is a frame a
+     * developer supplied, so it is returned unchanged and the theme lists
+     * are not applied.
+     */
+    public function frameViewPath(string $viewPath, ?EmailTemplateTheme $theme = null): string
+    {
+        $theme ??= $this->theme;
+        $base = config('filament-email-templates.template_view_path');
+
+        $themeable = [$base.'.layout', $base.'.'.config('filament-email-templates.default_view')];
+
+        return $theme->hasFrameLayout() && in_array($viewPath, $themeable, true)
+            ? $base.'.themed'
+            : $viewPath;
     }
 
     /**

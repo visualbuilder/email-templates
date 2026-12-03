@@ -100,6 +100,7 @@ abstract class AbstractEmailBlock implements EmailBlockDefinition
         return view($view, [
             'block' => $this->prepare($data, $context),
             'theme' => $context->theme,
+            'frame' => $context->frame,
         ])->render();
     }
 

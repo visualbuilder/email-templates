@@ -591,7 +591,8 @@ If you wish to directly edit the template blade files, see the primary template 
 
 - **Path**: `resources/views/vendor/vb-email-templates/email/default.php`
 
-New templates in this directory will be automatically visible in the email template editor dropdown for selection.
+A new view in this directory is offered in the **Template View** select of the email template editor. The select is
+hidden while `default` is the only view. Internal views (`*_preview`, `layout`, `themed`, `blocks/*`) are never offered.
 
 #### Useful Tip
 
@@ -606,9 +607,10 @@ template form, switch on **Build the body from blocks**: the current body is cop
 Builder replaces the editor. Switching it off stores no layout and the original `content` is used again. Templates
 without a layout send exactly as before. Block mode is not offered on templates where `is_quote_template` is true.
 
-In block mode the email still renders the theme's logo header, hero title, "Need help?" support block and footer around
-the blocks. A mailable with a public `$unsubscribeUrl` property (for example a campaign mail) also gets an unsubscribe
-line under the footer.
+In block mode the email renders the theme's frame around the blocks. By default that is the logo header, hero title,
+"Need help?" support block and footer. A theme can replace the header and the footer with its own blocks (see
+[Theme header and footer](#theme-header-and-footer)). A mailable with a public `$unsubscribeUrl` property (for example a
+campaign mail) also gets an unsubscribe line under the footer.
 
 Each block renders as one full-width table row with inline styles, an Outlook ghost table at `content_width`, and
 explicit background colours, so it holds up in Outlook and Gmail. The package ships these block types:
@@ -622,10 +624,52 @@ explicit background colours, so it holds up in Outlook and Gmail. The package sh
 | `image` | Image | image, alt text, optional link |
 | `divider` | Divider / spacer | small, medium or large spacing, optional line |
 | `saved_block` | Saved block | a block from the block library |
+| `logo` | Logo | position (left, centre, right); theme header and footer only |
+| `hero_title` | Email title | no fields, shows the template title; theme header and footer only |
+| `support` | Support details | no fields, shows the support part; theme header and footer only |
+| `social_links` | Social links | label and `http(s)://` address per link, position; theme header and footer only |
 
 Links accept an `http(s)://` URL or a single token such as `##tokenUrl##`. Tokens are replaced in text, headings,
 button labels and links when the email is sent. Builder previews and the template preview use the same renderer as the
 send, so they match the email (Builder previews show tokens unreplaced).
+
+#### Theme header and footer
+
+A theme can own the frame around every email that uses it. The theme form has two block lists, **Header** and
+**Footer** (`header_layout` and `footer_layout`, nullable JSON columns on the themes table, same shape as a template
+`layout`). They offer the frame block types in `EmailBlockRegistry::FRAME_TYPES`: Logo, Email title, Support details,
+Text (with tokens), Social links, Divider / spacer and Saved block.
+
+- An empty list uses the standard part for that half: the logo header and hero title, or the support block and footer.
+  A theme with both lists empty renders exactly as before, through the `default` and `layout` views.
+- A theme with a header or footer list renders through one frame view, `vb-email-templates::email.themed`, in both body
+  modes (classic `content` and blocks). `EmailTemplate::renderViewPath()` and `frameViewPath()` choose it.
+- The unsubscribe line is fixed. It is added under the footer for a mailable with an `$unsubscribeUrl` and cannot be
+  removed or edited in a theme.
+- A template whose `view` is not `default` keeps its own view, and the theme lists are not applied to it. Use this for a
+  frame a developer supplies as a Blade view (for example a plain letter style).
+- The theme preview and the theme screenshot capture show the theme's header and footer.
+
+Logo, Email title, Support details and Social links are offered only in a theme header or footer, never in an email
+body or a saved block.
+
+Upgrading an existing installation: add nullable JSON `header_layout` and `footer_layout` columns to the themes table
+(stub: `database/migrations/add_frame_layouts_to_email_templates_themes_table.php.stub`). If you published the config
+and it has a `block_types` list, add the four frame block classes to it. The registry reads the published list before
+its defaults, so without them the header and footer menus offer only Text, Divider / spacer and Saved block:
+
+```php
+'block_types' => [
+    // ... your existing block types
+    \Visualbuilder\EmailTemplates\Blocks\Types\LogoBlock::class,
+    \Visualbuilder\EmailTemplates\Blocks\Types\HeroTitleBlock::class,
+    \Visualbuilder\EmailTemplates\Blocks\Types\SupportBlock::class,
+    \Visualbuilder\EmailTemplates\Blocks\Types\SocialLinksBlock::class,
+],
+```
+
+Register a policy for `Visualbuilder\EmailTemplates\Models\EmailTemplateTheme` in your application: the theme form
+edits content shown in every email.
 
 #### Block library
 

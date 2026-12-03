@@ -3,8 +3,15 @@
 use function Pest\Laravel\get;
 use function Pest\Livewire\livewire;
 
+use Filament\Actions\Testing\TestAction;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Str;
+use Visualbuilder\EmailTemplates\EmailTemplatesPlugin;
+use Visualbuilder\EmailTemplates\Jobs\CaptureEmailScreenshot;
 use Visualbuilder\EmailTemplates\Models\EmailTemplateTheme;
 use Visualbuilder\EmailTemplates\Resources\EmailTemplateThemeResource;
+use Visualbuilder\EmailTemplates\Tests\Fixtures\ThemeEditPolicy;
 use Visualbuilder\EmailTemplates\Models\EmailTemplate;
 use Visualbuilder\EmailTemplates\Resources\EmailTemplateThemeResource\Pages\CreateEmailTemplateTheme;
 use Visualbuilder\EmailTemplates\Resources\EmailTemplateThemeResource\Pages\EditEmailTemplateTheme;
@@ -181,3 +188,187 @@ it('toggling is_default resets other themes', function () {
     ]);
 });
 
+// header and footer block lists
+function themeFormHeader(): array
+{
+    return [
+        'h1' => ['type' => 'logo', 'data' => ['align' => 'left']],
+        'h2' => ['type' => 'hero_title', 'data' => []],
+    ];
+}
+
+function themeFormFooter(string $url): array
+{
+    return [
+        'f1' => ['type' => 'rich_text', 'data' => ['content' => '<p>Footer text</p>']],
+        'f2' => ['type' => 'social_links', 'data' => ['align' => 'center', 'links' => ['l1' => ['label' => 'LinkedIn', 'url' => $url]]]],
+    ];
+}
+
+function themeFormTheme(): EmailTemplateTheme
+{
+    return EmailTemplateTheme::query()->where('name', 'Modern Bold')->firstOrFail();
+}
+
+it('saves the header and footer block lists of a theme', function () {
+    $this->makeTheme();
+    EmailTemplate::factory()->create();
+    $theme = themeFormTheme();
+
+    livewire(EditEmailTemplateTheme::class, ['record' => $theme->getRouteKey()])
+        ->set('data.header_layout', themeFormHeader())
+        ->set('data.footer_layout', themeFormFooter('https://www.linkedin.com/company/example'))
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    $theme->refresh();
+
+    expect([collect($theme->header_layout)->pluck('type')->all(), collect($theme->footer_layout)->pluck('type')->all()])
+        ->toBe([['logo', 'hero_title'], ['rich_text', 'social_links']]);
+});
+
+it('rejects a social link that is not an http or https address', function () {
+    $this->makeTheme();
+    EmailTemplate::factory()->create();
+    $theme = themeFormTheme();
+
+    livewire(EditEmailTemplateTheme::class, ['record' => $theme->getRouteKey()])
+        ->set('data.footer_layout', themeFormFooter('javascript:alert(1)'))
+        ->call('save')
+        ->assertHasFormErrors(['footer_layout.f2.data.links.l1.url']);
+
+    $theme->refresh();
+
+    expect($theme->footer_layout)->toBeNull();
+});
+
+it('previews the header blocks on the theme form', function () {
+    $this->makeTheme();
+    EmailTemplate::factory()->create();
+    $theme = themeFormTheme();
+
+    // The preview is a sandboxed iframe: the frame HTML is in its escaped srcdoc, never inline in the page.
+    livewire(EditEmailTemplateTheme::class, ['record' => $theme->getRouteKey()])
+        ->assertSeeHtml(e('<!-- LOGO -->'))
+        ->set('data.header_layout', themeFormHeader())
+        ->assertSeeHtml('srcdoc=')
+        ->assertSeeHtml(e('<!-- BLOCK: LOGO -->'))
+        ->assertDontSeeHtml('<!-- BLOCK: LOGO -->')
+        ->assertDontSeeHtml(e('<!-- LOGO -->'));
+});
+
+it('keeps rich text of the theme preview out of the admin page', function () {
+    $this->makeTheme();
+    EmailTemplate::factory()->create();
+    $theme = themeFormTheme();
+
+    livewire(EditEmailTemplateTheme::class, ['record' => $theme->getRouteKey()])
+        ->set('data.footer_layout', [
+            'f1' => ['type' => 'rich_text', 'data' => ['content' => '<p>Footer</p><script>alert(1)</script>']],
+        ])
+        ->assertSeeHtml(e('<script>alert(1)</script>'))
+        ->assertDontSeeHtml('<script>alert(1)</script>');
+});
+
+it('captures a theme screenshot with the theme frame', function () {
+    $this->makeTheme();
+    $template = EmailTemplate::factory()->create();
+
+    $screenshotTheme = EmailTemplateTheme::factory()->create([
+        'name' => 'Screenshot Theme',
+        'is_default' => false,
+        'colours' => [
+            'header_bg_color' => '#123456',
+            'body_bg_color' => '#f4f4f4',
+            'content_bg_color' => '#FFFFFB',
+            'footer_bg_color' => '#34495E',
+            'callout_bg_color' => '#FFC107',
+            'button_bg_color' => '#FFEB3B',
+            'body_color' => '#333333',
+            'callout_color' => '#212121',
+            'button_color' => '#2A2A11',
+            'anchor_color' => '#1E88E5',
+        ],
+        'header_layout' => themeFormHeader(),
+    ]);
+
+    $html = EmailTemplateThemeResource::screenshotHtml($screenshotTheme, $template);
+
+    expect($html)->toContain('<!-- BLOCK: LOGO -->')
+        ->and($html)->toContain('#123456');
+});
+
+it('renders the body blocks of a theme screenshot once, in the captured theme colours', function () {
+    $this->makeTheme();
+    $template = EmailTemplate::factory()->create([
+        'layout' => [
+            'b1' => ['type' => 'button', 'data' => ['label' => 'Open', 'url' => 'https://example.com', 'align' => 'center']],
+            'b2' => ['type' => 'rich_text', 'data' => ['content' => '<p>Body text</p>']],
+        ],
+    ]);
+
+    // No colour of this theme is used by the template's own theme (Modern Bold).
+    $screenshotTheme = EmailTemplateTheme::factory()->create([
+        'name' => 'Screenshot Theme',
+        'is_default' => false,
+        'colours' => [
+            'header_bg_color' => '#A10001',
+            'body_bg_color' => '#A10002',
+            'content_bg_color' => '#A10003',
+            'footer_bg_color' => '#A10004',
+            'callout_bg_color' => '#A10005',
+            'button_bg_color' => '#A10006',
+            'body_color' => '#A10007',
+            'callout_color' => '#A10008',
+            'button_color' => '#A10009',
+            'anchor_color' => '#A1000A',
+        ],
+        'header_layout' => themeFormHeader(),
+    ]);
+
+    $html = EmailTemplateThemeResource::screenshotHtml($screenshotTheme, $template);
+    $button = Str::between($html, '<!-- BLOCK: BUTTON -->', '<!-- BLOCK: TEXT -->');
+
+    expect($template->theme->name)->toBe('Modern Bold')
+        ->and($button)->toContain('background-color: #A10006')
+        ->toContain('color: #A10009')
+        ->not->toContain('#FFEB3B')
+        ->not->toContain('#2A2A11')
+        ->and($html)->not->toContain('#FFFFFB')
+        ->and(substr_count($html, '<!-- BLOCK: LOGO -->'))->toBe(1);
+});
+
+// screenshot capture needs the edit permission
+it('offers the screenshot capture only for a theme the user may edit', function () {
+    EmailTemplate::factory()->create();
+    $editable = EmailTemplateTheme::factory()->create(['name' => 'Editable']);
+    $locked = EmailTemplateTheme::factory()->create(['name' => 'Locked']);
+
+    EmailTemplatesPlugin::get()->screenshotCapture(fn (string $html): ?array => null);
+    Gate::policy(EmailTemplateTheme::class, ThemeEditPolicy::class);
+
+    livewire(ListEmailTemplateThemes::class)
+        ->assertActionVisible(TestAction::make('captureScreenshot')->table($editable))
+        ->assertActionHidden(TestAction::make('captureScreenshot')->table($locked));
+});
+
+it('queues bulk screenshots only for the themes the user may edit', function () {
+    $this->makeTheme();
+    EmailTemplate::factory()->create();
+
+    // A theme needs its colours to render; the action skips a theme that fails to render.
+    $colours = themeFormTheme()->colours;
+    $editable = EmailTemplateTheme::factory()->create(['name' => 'Editable', 'colours' => $colours]);
+    $locked = EmailTemplateTheme::factory()->create(['name' => 'Locked', 'colours' => $colours]);
+
+    EmailTemplatesPlugin::get()->screenshotCapture(fn (string $html): ?array => null);
+    Gate::policy(EmailTemplateTheme::class, ThemeEditPolicy::class);
+    Queue::fake();
+
+    livewire(ListEmailTemplateThemes::class)
+        ->selectTableRecords([$editable->id, $locked->id])
+        ->callAction(TestAction::make('captureScreenshots')->table()->bulk());
+
+    Queue::assertPushed(CaptureEmailScreenshot::class, 1);
+    Queue::assertPushed(CaptureEmailScreenshot::class, fn (CaptureEmailScreenshot $job): bool => $job->record->is($editable));
+});
