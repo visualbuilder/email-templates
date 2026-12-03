@@ -179,3 +179,52 @@ it('serves updated content to a lookup that fell back from another language', fu
 
     expect(EmailTemplate::findEmailByKey('fallback-cache-invalidation', 'xx')->content)->toBe('<p>Updated Content</p>');
 });
+
+/** Creates a template on the theme (or on no theme) and caches it through a send lookup; returns its cache key. */
+function cacheTemplateOnTheme(string $key, ?EmailTemplateTheme $theme): string
+{
+    $language = config('filament-email-templates.default_locale');
+
+    EmailTemplate::factory()->create([
+        'key' => $key,
+        'language' => $language,
+        'view' => 'default',
+        config('filament-email-templates.theme_table_name').'_id' => $theme?->id,
+    ]);
+
+    EmailTemplate::findEmailByKey($key, $language);
+    $cacheKey = "email_by_key_{$key}_{$language}_none";
+    expect(Cache::has($cacheKey))->toBeTrue();
+
+    return $cacheKey;
+}
+
+it('clears the cached template when its theme is saved or deleted', function (string $change) {
+    $theme = EmailTemplateTheme::factory()->create(['is_default' => false]);
+    $cacheKey = cacheTemplateOnTheme('theme-change-test', $theme);
+
+    $change === 'save' ? $theme->update(['name' => 'Renamed']) : $theme->delete();
+
+    expect(Cache::has($cacheKey))->toBeFalse();
+})->with(['save', 'delete']);
+
+it('clears a cached template without a theme when any theme is saved', function () {
+    $other = EmailTemplateTheme::factory()->create(['is_default' => false]);
+    $cacheKey = cacheTemplateOnTheme('no-theme-test', null);
+
+    $other->update(['name' => 'Renamed']);
+
+    expect(Cache::has($cacheKey))->toBeFalse();
+});
+
+it('keeps the cache of a template on another theme', function () {
+    $first = EmailTemplateTheme::factory()->create(['is_default' => false]);
+    $second = EmailTemplateTheme::factory()->create(['is_default' => false]);
+    $firstKey = cacheTemplateOnTheme('first-theme-test', $first);
+    $secondKey = cacheTemplateOnTheme('second-theme-test', $second);
+
+    $first->update(['name' => 'Renamed']);
+
+    expect(Cache::has($firstKey))->toBeFalse()
+        ->and(Cache::has($secondKey))->toBeTrue();
+});

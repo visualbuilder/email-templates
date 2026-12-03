@@ -2,6 +2,13 @@
 
 All notable changes to `email-templates` will be documented in this file
 
+## 5.8.2 - 2026-12-03
+ - Theme colours must be hex colours. The ten colour fields on the theme form validate with `hex_color` (`#rgb`, `#rgba`, `#rrggbb` or `#rrggbbaa`); other text is rejected on save.
+ - The template `captureScreenshot` and bulk `captureScreenshots` actions need the edit permission on the template (`EmailTemplateResource::canEdit()`), as the theme actions do. Without an `EmailTemplate` policy they stay available.
+ - Both bulk screenshot actions (templates and themes) log a warning for a record that fails to render, in place of skipping it silently.
+ - The preview iframe (`forms/components/iframe.blade.php`) has a `title`. If you published that view, copy the new version.
+ - Saving or deleting a theme clears the cached templates that use it, and the templates without a theme (`EmailTemplate::clearEmailTemplateCacheForTheme()`). A send no longer waits up to an hour for a theme change. A host observer doing the same can be removed.
+
 ## 5.8.1 - 2026-12-03
  - The hidden preheader shows the template's preheader text. The `_body` and `_body_open` parts read `$data['preHeaderText']`, the key every data builder sets; they read `$data['preheader']` before, so the preheader was always empty. If you published `email/parts/_body.blade.php` or `_body_open.blade.php`, make the same change in your copy.
 

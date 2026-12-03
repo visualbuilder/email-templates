@@ -87,6 +87,11 @@ class EmailTemplateTheme extends Model implements HasMedia
                 }
             });
         }
+
+        // A send caches its template with the theme loaded for an hour (EmailTemplate::findEmailByKey());
+        // a changed theme must reach the next send.
+        static::saved(fn (self $theme) => EmailTemplate::clearEmailTemplateCacheForTheme($theme));
+        static::deleted(fn (self $theme) => EmailTemplate::clearEmailTemplateCacheForTheme($theme));
     }
 
     public function setTableFromConfig()

@@ -5,6 +5,7 @@ use function Pest\Livewire\livewire;
 
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Visualbuilder\EmailTemplates\EmailTemplatesPlugin;
@@ -371,4 +372,40 @@ it('queues bulk screenshots only for the themes the user may edit', function () 
 
     Queue::assertPushed(CaptureEmailScreenshot::class, 1);
     Queue::assertPushed(CaptureEmailScreenshot::class, fn (CaptureEmailScreenshot $job): bool => $job->record->is($editable));
+});
+
+it('rejects a theme colour that is not a hex colour', function () {
+    $this->makeTheme();
+    EmailTemplate::factory()->create();
+    $theme = themeFormTheme();
+
+    livewire(EditEmailTemplateTheme::class, ['record' => $theme->getRouteKey()])
+        ->fillForm([
+            'colours.header_bg_color' => '#fff',
+            'colours.body_bg_color' => 'red; background: url(x)',
+        ])
+        ->call('save')
+        ->assertHasFormErrors(['colours.body_bg_color' => 'hex_color'])
+        ->assertHasNoFormErrors(['colours.header_bg_color']);
+
+    expect($theme->fresh()->colours['body_bg_color'])->toBe('#f4f4f4');
+});
+
+it('logs a theme that fails to render in a bulk screenshot capture', function () {
+    $this->makeTheme();
+    EmailTemplate::factory()->create();
+
+    // The factory colours are '{}', so this theme fails to render.
+    $broken = EmailTemplateTheme::factory()->create(['name' => 'Broken']);
+
+    EmailTemplatesPlugin::get()->screenshotCapture(fn (string $html): ?array => null);
+    Queue::fake();
+    Log::spy();
+
+    livewire(ListEmailTemplateThemes::class)
+        ->selectTableRecords([$broken->id])
+        ->callAction(TestAction::make('captureScreenshots')->table()->bulk());
+
+    Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message, array $context): bool => $context['theme_id'] === $broken->id);
+    Queue::assertNotPushed(CaptureEmailScreenshot::class);
 });

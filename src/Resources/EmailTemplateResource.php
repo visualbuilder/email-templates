@@ -36,6 +36,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Unique;
 use Illuminate\View\View;
@@ -153,6 +154,8 @@ class EmailTemplateResource extends Resource
                                                 ->icon('heroicon-o-camera')
                                                 ->color('info')
                                                 ->visible(fn () => EmailTemplatesPlugin::get()->hasScreenshotCapture())
+                                                // The capture replaces the template's screenshot, so it needs the edit permission.
+                                                ->authorize(fn (EmailTemplate $record): bool => static::canEdit($record))
                                                 ->action(function (EmailTemplate $record): void {
                                                     $data = $record->getEmailPreviewData();
                                                     $html = view($record->renderViewPath(), ['data' => $data])->render();
@@ -207,6 +210,7 @@ class EmailTemplateResource extends Resource
                                         ->icon('heroicon-o-camera')
                                         ->color('info')
                                         ->visible(fn () => EmailTemplatesPlugin::get()->hasScreenshotCapture())
+                                        ->authorizeIndividualRecords(fn (EmailTemplate $record): bool => static::canEdit($record))
                                         ->deselectRecordsAfterCompletion()
                                         ->action(function (\Illuminate\Database\Eloquent\Collection $records): void {
                                             $dispatched = 0;
@@ -219,7 +223,7 @@ class EmailTemplateResource extends Resource
                                                     \Visualbuilder\EmailTemplates\Jobs\CaptureEmailScreenshot::dispatch($record, $html);
                                                     $dispatched++;
                                                 } catch (\Throwable $e) {
-                                                    // Skip templates that fail to render
+                                                    Log::warning('Email template screenshot skipped: the template failed to render.', ['email_template_id' => $record->getKey(), 'exception' => $e]);
                                                 }
                                             }
 
