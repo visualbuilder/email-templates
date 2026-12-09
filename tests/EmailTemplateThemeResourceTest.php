@@ -343,6 +343,21 @@ it('previews the unsaved header blocks in the slide-over', function () {
         ->assertMountedActionModalDontSeeHtml(['<!-- BLOCK: LOGO -->', e('<!-- LOGO -->')]);
 });
 
+it('fills tokens in the header and footer of the slide-over preview', function () {
+    $this->makeTheme();
+    EmailTemplate::factory()->create();
+    $theme = themeFormTheme();
+    config(['app.name' => 'Token Check Ltd']);
+
+    livewire(EditEmailTemplateTheme::class, ['record' => $theme->getRouteKey()])
+        ->set('data.footer_layout', [
+            ['type' => 'rich_text', 'data' => ['content' => '<p>Registered name: ##config.app.name##</p>']],
+        ])
+        ->mountAction('preview')
+        ->assertMountedActionModalSeeHtml(e('Registered name: Token Check Ltd'))
+        ->assertMountedActionModalDontSeeHtml('##config.app.name##');
+});
+
 it('previews an unsaved colour in the slide-over', function () {
     $this->makeTheme();
     EmailTemplate::factory()->create();
