@@ -74,7 +74,9 @@ it('previews a block through the email renderer with tokens left in place', func
         ->toContain('<!-- BLOCK: BUTTON -->')
         ->toContain('v:roundrect')
         ->toContain('fillcolor="#FFEB3B"')
-        ->toContain('max-width: 600px; margin: 0 auto;');
+        // Inside the email's own head, so the block has the email's fonts and narrow-screen rules.
+        ->toContain('@font-face')
+        ->toContain('.vb-column');
 });
 
 it('previews a block without a default theme', function () {

@@ -2,6 +2,7 @@
 
 namespace Visualbuilder\EmailTemplates;
 
+use Closure;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -31,6 +32,9 @@ class TokenRegistry
 
     /** @var array<string, array<string, string>> group label => [token => label] */
     protected array $customTokens = [];
+
+    /** @var null|Closure(array<string, mixed>, ?Model, mixed): (array{only?: array<int, string>, first?: array<int, string>}|null) */
+    protected ?Closure $menuScope = null;
 
     /**
      * Register a model whose attributes can be used as ##key.attribute## tokens.
@@ -141,6 +145,63 @@ class TokenRegistry
                 'label' => $label,
                 'items' => $entries->values()->all(),
             ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Have the host decide which token groups an editor offers on a given form, so a template is
+     * not offered tokens its sender never fills. The callback gets the form's state and its
+     * record, and the page when there is one, and returns:
+     * - `only`: the group labels to offer, nothing else (unknown labels are ignored);
+     * - `first`: group labels to list first, in this order, ahead of the rest;
+     * or null to offer every group as usual. Null as the callback removes the scope.
+     *
+     * @param  null|Closure(array<string, mixed>, ?Model, mixed): (array{only?: array<int, string>, first?: array<int, string>}|null)  $callback
+     */
+    public function scopeMenuUsing(?Closure $callback): static
+    {
+        $this->menuScope = $callback;
+
+        return $this;
+    }
+
+    /**
+     * menuFor() for the Livewire page an editor sits on: its form state and its record.
+     *
+     * @return array<int, array{label: string, items: array<int, array{token: string, label: string}>}>
+     */
+    public static function menuForPage(mixed $livewire): array
+    {
+        $state = is_object($livewire) && is_array($livewire->data ?? null) ? $livewire->data : [];
+        $record = is_object($livewire) && ($livewire->record ?? null) instanceof Model ? $livewire->record : null;
+
+        return app(self::class)->menuFor($state, $record, $livewire);
+    }
+
+    /**
+     * The Insert Token payload for one form: menu(), narrowed and ordered by scopeMenuUsing().
+     *
+     * @param  array<string, mixed>  $state
+     * @return array<int, array{label: string, items: array<int, array{token: string, label: string}>}>
+     */
+    public function menuFor(array $state, ?Model $record = null, mixed $page = null): array
+    {
+        $menu = collect($this->menu());
+        $scope = $this->menuScope === null ? null : ($this->menuScope)($state, $record, $page);
+
+        if (! is_array($scope)) {
+            return $menu->all();
+        }
+
+        if (is_array($scope['only'] ?? null)) {
+            $menu = $menu->whereIn('label', $scope['only']);
+        }
+
+        $first = array_values(array_filter((array) ($scope['first'] ?? []), 'is_string'));
+
+        return $menu
+            ->sortBy(fn (array $group): int => ($position = array_search($group['label'], $first, true)) === false ? count($first) : $position, SORT_REGULAR)
             ->values()
             ->all();
     }

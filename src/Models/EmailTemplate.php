@@ -54,6 +54,7 @@ class EmailTemplate extends Model implements HasMedia
         'view',
         'subject',
         'title',
+        'subtitle',
         'preheader',
         'content',
         'layout',
@@ -419,6 +420,7 @@ class EmailTemplate extends Model implements HasMedia
             'subject' => TokenHelper::replace($applyOverrides($this->subject ?? ''), $models),
             'preHeaderText' => TokenHelper::replace($applyOverrides($this->preheader ?? ''), $models),
             'title' => TokenHelper::replace($applyOverrides($this->title ?? ''), $models),
+            'subtitle' => TokenHelper::replace($applyOverrides($this->subtitle ?? ''), $models),
             'theme' => $theme->colours,
             'logo' => $this->logo,
         ];

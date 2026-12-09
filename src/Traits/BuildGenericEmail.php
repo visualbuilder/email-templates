@@ -41,6 +41,7 @@ trait BuildGenericEmail
                 'content'       => TokenHelper::replace($this->emailTemplate->content ?? '', $this),
                 'preHeaderText' => TokenHelper::replace($this->emailTemplate->preheader ?? '', $this),
                 'title'         => TokenHelper::replace($this->emailTemplate->title ?? '', $this),
+                'subtitle'      => TokenHelper::replace($this->emailTemplate->subtitle ?? '', $this),
                 'theme'         => $this->emailTemplate->theme->colours,
                 'logo'          => $this->emailTemplate->logo,
         ];

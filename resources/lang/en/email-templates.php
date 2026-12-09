@@ -34,6 +34,7 @@ return [
         'header-hint'        => '(Only shows on some email clients)',
         'theme'              => 'Theme',
         'title'              => 'Title',
+        'subtitle'           => 'Subtitle',
         'title-hint'         => '(Displays large at very top of email)',
         'content'            => 'Content',
         'logo-type'          => 'Logo Type',

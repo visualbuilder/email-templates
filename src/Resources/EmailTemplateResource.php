@@ -24,6 +24,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
+use Filament\Schemas\Components\View as SchemaView;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
@@ -91,6 +92,42 @@ class EmailTemplateResource extends Resource
     public static function getSubNavigationPosition(): SubNavigationPosition
     {
         return config('filament-email-templates.navigation.templates.position');
+    }
+
+    /**
+     * Whether the theme chosen in the form (or the default theme) shows the email's title,
+     * subtitle or logo. A field the theme never shows is hidden; its saved value is kept.
+     *
+     * @param  'title'|'subtitle'|'logo'  $field
+     */
+    protected static function themeShows(string $field, Get $get): bool
+    {
+        $themeId = $get(config('filament-email-templates.theme_table_name').'_id');
+        $theme = filled($themeId)
+            ? EmailTemplateTheme::query()->find($themeId)
+            : EmailTemplateTheme::query()->where('is_default', true)->first();
+
+        return $theme?->showsEmailField($field) ?? ($field !== 'subtitle');
+    }
+
+    /**
+     * What the header or footer shown round the block list is drawn from: the theme, title and
+     * subtitle in the form, and the logo the email would send. A pasted logo address is used as
+     * typed; an upload not yet saved cannot be shown, so the saved logo stands in until it is.
+     *
+     * @return array{part: string, themeId: mixed, title: mixed, subtitle: mixed, logo: ?string}
+     */
+    protected static function framePreviewData(string $part, Get $get, ?Model $record): array
+    {
+        $pasted = $get('logo_type') === 'paste_url' && is_string($get('logo_url')) && filled($get('logo_url'));
+
+        return [
+            'part' => $part,
+            'themeId' => $get(config('filament-email-templates.theme_table_name').'_id'),
+            'title' => $get('title'),
+            'subtitle' => $get('subtitle'),
+            'logo' => $pasted ? $get('logo_url') : ($record instanceof EmailTemplate ? $record->logo : null),
+        ];
     }
 
     public static function table(Table $table): Table
@@ -322,6 +359,8 @@ class EmailTemplateResource extends Resource
                                                                                 // Each option, and the chosen one, shows the theme's screenshot or its colours beside the name.
                                                                                 ->getOptionLabelFromRecordUsing(fn (EmailTemplateTheme $record): string => $record->pickerLabel())
                                                                                 ->allowHtml()
+                                                                                // The header and footer shown round the block list follow the chosen theme.
+                                                                                ->live()
                                                                                 ->native(false)
                                                                 ]
                                                         ),
@@ -340,8 +379,16 @@ class EmailTemplateResource extends Resource
 
                                                                         TextInput::make('title')
                                                                                 ->label(__('vb-email-templates::email-templates.form-fields-labels.title'))
-                                                                                ->hint(__('vb-email-templates::email-templates.form-fields-labels.title-hint'))
-                                                                                ->maxLength(191),
+                                                                                ->maxLength(191)
+                                                                                // A theme header can show the title, so the header on this page follows it.
+                                                                                ->visible(fn (Get $get): bool => static::themeShows('title', $get))
+                                                                                ->live(onBlur: true),
+
+                                                                        TextInput::make('subtitle')
+                                                                                ->label(__('vb-email-templates::email-templates.form-fields-labels.subtitle'))
+                                                                                ->maxLength(191)
+                                                                                ->visible(fn (Get $get): bool => static::themeShows('subtitle', $get))
+                                                                                ->live(onBlur: true),
 
                                                                         Toggle::make('use_layout')
                                                                                 ->label(__('Build the body from blocks'))
@@ -361,24 +408,32 @@ class EmailTemplateResource extends Resource
                                                                         TinyEditor::make('content')
                                                                                 ->label(__('vb-email-templates::email-templates.form-fields-labels.content'))
                                                                                 ->profile('email-template')
-                                                                                ->setCustomConfigs(fn () => [
-                                                                                        'vbtokens_list' => app(\Visualbuilder\EmailTemplates\TokenRegistry::class)->menu(),
+                                                                                ->setCustomConfigs(fn ($livewire) => [
+                                                                                        'vbtokens_list' => \Visualbuilder\EmailTemplates\TokenRegistry::menuForPage($livewire),
                                                                                 ])
                                                                                 ->default("<p>Dear ##user.first_name##, </p>")
                                                                                 ->visible(fn (Get $get): bool => ! $get('use_layout')),
 
-                                                                        Text::make(__('Header: the theme header is shown above the body.'))
+                                                                        SchemaView::make('vb-email-templates::forms.frame-preview')
+                                                                                ->viewData(fn (Get $get, ?Model $record): array => static::framePreviewData('header', $get, $record))
                                                                                 ->key('layout_header')
                                                                                 ->visible(fn (Get $get): bool => (bool) $get('use_layout')),
 
                                                                         EmailLayoutBuilder::make('layout')
                                                                                 ->visible(fn (Get $get): bool => (bool) $get('use_layout')),
 
-                                                                        Text::make(__('Footer: the theme footer is shown below the body. Campaign sends also add an unsubscribe link, which cannot be removed.'))
+                                                                        SchemaView::make('vb-email-templates::forms.frame-preview')
+                                                                                ->viewData(fn (Get $get, ?Model $record): array => static::framePreviewData('footer', $get, $record))
                                                                                 ->key('layout_footer')
                                                                                 ->visible(fn (Get $get): bool => (bool) $get('use_layout')),
 
+                                                                        Text::make(__('Campaign sends also add an unsubscribe link below the footer, which cannot be removed.'))
+                                                                                ->key('layout_footer_note')
+                                                                                ->visible(fn (Get $get): bool => (bool) $get('use_layout')),
+
                                                                         Radio::make('logo_type')
+                                                                        // The email's own logo is asked for only when the theme's header shows it.
+                                                                        ->visible(fn (Get $get): bool => static::themeShows('logo', $get))
                                                                                 ->label(__('vb-email-templates::email-templates.form-fields-labels.logo-type'))
                                                                                 ->options([
                                                                                         'browse_another' => __('vb-email-templates::email-templates.form-fields-labels.browse-another'),
@@ -391,7 +446,7 @@ class EmailTemplateResource extends Resource
                                                                         FileUpload::make('logo')
                                                                                 ->label(__('vb-email-templates::email-templates.form-fields-labels.logo'))
                                                                                 ->hint(__('vb-email-templates::email-templates.form-fields-labels.logo-hint'))
-                                                                                ->hidden(fn(Get $get) => $get('logo_type') !== 'browse_another')
+                                                                                ->hidden(fn (Get $get): bool => $get('logo_type') !== 'browse_another' || ! static::themeShows('logo', $get))
                                                                                 ->directory(config('filament-email-templates.browsed_logo'))
                                                                                 ->image(),
 
@@ -399,7 +454,7 @@ class EmailTemplateResource extends Resource
                                                                                 ->label(__('vb-email-templates::email-templates.form-fields-labels.logo-url'))
                                                                                 ->hint(__('vb-email-templates::email-templates.form-fields-labels.logo-url-hint'))
                                                                                 ->placeholder('https://www.example.com/media/test.png')
-                                                                                ->hidden(fn(Get $get) => $get('logo_type') !== 'paste_url')
+                                                                                ->hidden(fn (Get $get): bool => $get('logo_type') !== 'paste_url' || ! static::themeShows('logo', $get))
                                                                                 ->activeUrl()
                                                                                 ->maxLength(191),
                                                                 ]
@@ -458,7 +513,8 @@ class EmailTemplateResource extends Resource
 
     public function handleLogo(array $data): array
     {
-        if ($data['logo_type'] == "paste_url" && $data['logo_url']) {
+        // The logo fields are absent when the theme does not show the email's logo.
+        if (($data['logo_type'] ?? null) === 'paste_url' && filled($data['logo_url'] ?? null)) {
             $data['logo'] = $data['logo_url'];
         }
         unset($data['logo_type'], $data['logo_url']);

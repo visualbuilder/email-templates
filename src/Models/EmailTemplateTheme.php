@@ -185,6 +185,34 @@ class EmailTemplateTheme extends Model implements HasMedia
     }
 
     /**
+     * Whether an email on this theme shows its own title, subtitle or logo anywhere, so a form can
+     * hide a field that would change nothing. A theme with no header blocks has the standard
+     * header, which shows the logo and the title. Otherwise it depends on the blocks: a masthead
+     * shows the title and subtitle, a title block the title, and a logo or masthead block the
+     * email's logo only when it has no picture of its own.
+     *
+     * @param  'title'|'subtitle'|'logo'  $field
+     */
+    public function showsEmailField(string $field): bool
+    {
+        $header = is_array($this->header_layout) ? $this->header_layout : [];
+
+        if ($header === []) {
+            return in_array($field, ['title', 'logo'], true);
+        }
+
+        $blocks = collect([...$header, ...(is_array($this->footer_layout) ? $this->footer_layout : [])]);
+        $types = $blocks->pluck('type');
+
+        return match ($field) {
+            'title' => $types->intersect(['masthead', 'hero_title'])->isNotEmpty(),
+            'subtitle' => $types->contains('masthead'),
+            'logo' => $blocks->contains(fn ($block): bool => in_array($block['type'] ?? null, ['logo', 'masthead'], true) && blank($block['data']['image'] ?? null)),
+            default => false,
+        };
+    }
+
+    /**
      * Renders header and footer block lists to email table rows. A null or empty list gives null,
      * which tells the frame view to use the standard part.
      *
@@ -201,6 +229,7 @@ class EmailTemplateTheme extends Model implements HasMedia
             ->withFrame([
                 'logo' => (string) ($data['logo'] ?? ''),
                 'title' => (string) ($data['title'] ?? ''),
+                'subtitle' => (string) ($data['subtitle'] ?? ''),
             ]);
 
         $render = fn (?array $layout): ?string => is_array($layout) && $layout !== []
