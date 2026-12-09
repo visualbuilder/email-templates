@@ -66,6 +66,8 @@ return [
         'callout-color'        => 'Callout Color',
         'button-color'         => 'Button Color',
         'anchor-color'         => 'Anchor Color',
+        'footer-color'         => 'Footer Text Color',
+        'footer-anchor-color'  => 'Footer Link Color',
         'title-hint'           => '(Displays large at very top of email)',
         'content'              => 'Content',
     ],

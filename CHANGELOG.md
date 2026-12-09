@@ -2,6 +2,13 @@
 
 All notable changes to `email-templates` will be documented in this file
 
+## 5.9.0 - 2026-12-09
+ - Logo block: its own image, width, alt text and link. The Logo block of a theme header or footer has an optional image upload (stored at twice the display width, never upscaled), a width in pixels (40 up to `content_width`; empty uses `logo_width`), alt text and a link. An uploaded image or a chosen width is drawn with that `width` attribute and automatic height, so a logo of any shape keeps its proportions. A block with neither renders exactly as before: the email's own logo at `logo_width` by `logo_height`.
+ - Image block in a theme header or footer, with a placement. `image` is now in `EmailBlockRegistry::FRAME_TYPES`. New field `placement`: `content` (in the content area, as before and the default), `banner` (edge to edge of the content column on the header colour) or `overlap` (as banner, on a band that is the header colour down to `band_ends_at` percent of the image height and the body colour below; Outlook shows the header colour for the whole band). If you published `email/blocks/image.blade.php` or `logo.blade.php`, copy the new versions.
+ - Theme footer colours. Two new colour fields on the theme form, stored in the theme's `colours` JSON: `footer_color` (Footer Text Color) and `footer_anchor_color` (Footer Link Color), for text and links that sit on the footer background. No migration. Both are optional: an empty field keeps the colours used before.
+ - The unsubscribe line (`email/parts/_unsubscribe.blade.php`) colours its link with `footer_anchor_color`, then `anchor_color`. It already read `footer_color` for its text.
+ - The packaged footer part draws its links and copyright on body-coloured panels, so it is unchanged. A published `email/parts/_footer.blade.php` that puts text on the footer background can read `$data['theme']['footer_color']` and `$data['theme']['footer_anchor_color']`.
+
 ## 5.8.2 - 2026-12-03
  - Theme colours must be hex colours. The ten colour fields on the theme form validate with `hex_color` (`#rgb`, `#rgba`, `#rrggbb` or `#rrggbbaa`); other text is rejected on save.
  - The template `captureScreenshot` and bulk `captureScreenshots` actions need the edit permission on the template (`EmailTemplateResource::canEdit()`), as the theme actions do. Without an `EmailTemplate` policy they stay available.

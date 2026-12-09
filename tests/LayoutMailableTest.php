@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Support\Str;
 use Visualbuilder\EmailTemplates\Models\EmailTemplate;
 use Visualbuilder\EmailTemplates\Tests\Fixtures\LayoutTestCampaignMail;
 use Visualbuilder\EmailTemplates\Tests\Fixtures\LayoutTestMail;
@@ -72,6 +73,24 @@ it('renders the unsubscribe row when the mailable has an unsubscribe URL', funct
         ->toContain('<a href="https://example.com/unsubscribe/abc123"')
         ->toContain('bgcolor="#34495E"')
         ->and(strpos($html, '<!-- FOOTER -->'))->toBeLessThan(strpos($html, '<!-- UNSUBSCRIBE -->'));
+});
+
+it('colours the unsubscribe row with the theme footer text and link colours', function () {
+    $template = layoutTemplate([['type' => 'rich_text', 'data' => ['content' => '<p>Campaign</p>']]]);
+    $theme = $template->theme;
+
+    $anchor = $theme->colours['anchor_color'];
+    $unsubscribeLink = fn (string $html): string => Str::between($html, '<!-- UNSUBSCRIBE -->', 'Unsubscribe</a>');
+
+    // Without the footer colours the link keeps the anchor colour.
+    expect($unsubscribeLink((new LayoutTestCampaignMail($this->user))->render()))
+        ->toContain("style=\"color: {$anchor};\"");
+
+    $theme->update(['colours' => [...$theme->colours, 'footer_color' => '#EEEEEE', 'footer_anchor_color' => '#FFFFFF']]);
+
+    expect($unsubscribeLink((new LayoutTestCampaignMail($this->user))->render()))
+        ->toContain('color: #EEEEEE;')
+        ->toContain('style="color: #FFFFFF;"');
 });
 
 it('does not render the unsubscribe row for a classic template', function () {

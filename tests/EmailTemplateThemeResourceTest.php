@@ -98,6 +98,25 @@ it('can create email template theme', function () {
     ]);
 });
 
+it('saves the footer text and link colours and rejects a value that is not a hex colour', function () {
+    EmailTemplate::factory()->create();
+    $theme = EmailTemplateTheme::factory()->create();
+
+    livewire(EditEmailTemplateTheme::class, ['record' => $theme->getRouteKey()])
+        ->fillForm(['colours.footer_color' => 'white'])
+        ->call('save')
+        ->assertHasFormErrors(['colours.footer_color'])
+        ->fillForm([
+            'colours.footer_color' => '#EEEEEE',
+            'colours.footer_anchor_color' => '#FFFFFF',
+        ])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($theme->refresh()->colours)
+        ->toMatchArray(['footer_color' => '#EEEEEE', 'footer_anchor_color' => '#FFFFFF']);
+});
+
 // edit tests
 it('can access email template theme edit page', function () {
     EmailTemplate::factory()->create();
