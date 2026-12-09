@@ -21,7 +21,7 @@
 <table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%">
     <tr>
         @if(filled($block['image'] ?? null))
-            <td bgcolor="{{ $panelBg }}" width="96" valign="top" style="width: 96px; padding: 24px 0 24px 24px; background-color: {{ $panelBg }}; border-radius: {{ $radius }}px 0 0 {{ $radius }}px;">
+            <td bgcolor="{{ $panelBg }}" width="72" valign="top" style="width: 72px; padding: 24px 0 24px 24px; background-color: {{ $panelBg }}; border-radius: {{ $radius }}px 0 0 {{ $radius }}px;">
                 <img src="{{ $block['image'] }}" alt="{{ $block['image_alt'] ?? '' }}" width="72" style="display: block; width: 72px; max-width: 72px; height: auto; border: 0;@if($radius > 0) border-radius: {{ min($radius, 12) }}px;@endif">
             </td>
         @endif
