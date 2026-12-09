@@ -80,6 +80,13 @@ class EmailTemplateThemeResource extends Resource
         return config('filament-email-templates.navigation.templates.position');
     }
 
+    /**
+     * Each column of the theme form scrolls on its own, so the block editor and the settings stay
+     * side by side. The second term of max() is huge below 1024px (the lg breakpoint, where the
+     * columns stack) and negative above it, so the height limit applies only to the two-column layout.
+     */
+    private const COLUMN_SCROLL_STYLE = 'max-height: max(calc(100vh - 20rem), calc((1024px - 100vw) * 9999)); overflow-y: auto;';
+
     public static function form(Schema $schema): Schema
     {
         return $schema
@@ -93,6 +100,7 @@ class EmailTemplateThemeResource extends Resource
                                         Text::make(__('Leave the footer empty to use the standard support details and footer links. Campaign sends add an unsubscribe link below the footer, which cannot be removed.'))
                                                 ->key('footer_note'),
                                 ])
+                                ->extraAttributes(['style' => self::COLUMN_SCROLL_STYLE])
                                 ->columnSpan(['lg' => 5]),
                         Group::make()
                                 ->schema([
@@ -182,7 +190,8 @@ class EmailTemplateThemeResource extends Resource
                                                                 ->label(__('vb-email-templates::email-templates.theme-form-fields-labels.footer-anchor-color'))
                                                                 ->hexColor()
                                                                 ->live(),
-                                                ]),
+                                                ])
+                                                ->collapsible(),
 
                                         // Empty values keep the look from before these settings existed:
                                         // the configured font, bold upright headings in the text colour,
@@ -233,9 +242,11 @@ class EmailTemplateThemeResource extends Resource
                                                                 ->maxValue(ThemeDesign::MAX_BUTTON_RADIUS)
                                                                 ->placeholder('4')
                                                                 ->live(onBlur: true),
-                                                ]),
+                                                ])
+                                                ->collapsible(),
 
                                 ])
+                                ->extraAttributes(['style' => self::COLUMN_SCROLL_STYLE])
                                 ->columnSpan(['lg' => 2]),
 
                 ])->columns(7);

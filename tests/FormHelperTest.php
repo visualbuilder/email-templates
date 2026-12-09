@@ -2,8 +2,6 @@
 
 use Illuminate\Support\Facades\File;
 use Visualbuilder\EmailTemplates\Helpers\FormHelper;
-use Visualbuilder\EmailTemplates\Models\EmailTemplate;
-use Visualbuilder\EmailTemplates\Resources\EmailTemplateThemeResource;
 
 it('recursively collects blade views and ignores underscore directories', function () {
     $baseDir = base_path('tests/tmp/views');
@@ -47,13 +45,4 @@ it('hides the theme modal preview view from the template view options', function
         ->and((new FormHelper)->getTemplateViewOptions())
         ->not->toHaveKey('theme_modal_preview')
         ->not->toHaveKey('theme_preview_modal');
-});
-
-it('clamps the custom preview width between 320 and 1600 in the theme modal preview view', function () {
-    EmailTemplate::factory()->create();
-    $this->makeTheme();
-
-    $html = view('vb-email-templates::email.theme_modal_preview', ['data' => EmailTemplateThemeResource::getPreviewData()])->render();
-
-    expect($html)->toContain('Math.min(1600, Math.max(320');
 });

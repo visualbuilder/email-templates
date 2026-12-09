@@ -1,7 +1,9 @@
 <?php
 
 use Filament\Actions\Testing\TestAction;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\View;
+use Filament\Support\Enums\Width;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
@@ -366,7 +368,28 @@ it('moves the block editor to the left of the theme form and the preview out of 
         ->and($components->first()->getColumnSpan('lg'))->toBe(5)
         ->and($components->last()->getColumnSpan('lg'))->toBe(2)
         ->and($schema->getColumns('lg'))->toBe(7)
+        // Each column scrolls on its own, so the block editor and the settings stay side by side.
+        ->and($components->first()->getExtraAttributes()['style'] ?? '')->toContain('overflow-y: auto')->toContain('max-height')
+        ->and($components->last()->getExtraAttributes()['style'] ?? '')->toContain('overflow-y: auto')->toContain('max-height')
         ->and(collect($schema->getFlatComponents())->contains(fn ($c) => $c instanceof View))->toBeFalse();
+});
+
+it('lets the titled settings sections of the theme form collapse', function () {
+    $this->makeTheme();
+    $theme = themeFormTheme();
+
+    $schema = livewire(EditEmailTemplateTheme::class, ['record' => $theme->getRouteKey()])->instance()->getSchema('form');
+    $collapsible = collect($schema->getFlatComponents())
+        ->filter(fn ($component): bool => $component instanceof Section && $component->isCollapsible())
+        ->map(fn (Section $section): string => (string) $section->getHeading())
+        ->values()
+        ->all();
+
+    expect($collapsible)->toBe([
+        'Screenshot',
+        __('vb-email-templates::email-templates.theme-form-fields-labels.set-colors'),
+        'Type and shape',
+    ]);
 });
 
 it('offers the preview on the create page for an empty form', function () {
@@ -387,7 +410,7 @@ it('shows the no email template text in the preview slide-over when none exists'
         ->assertMountedActionModalDontSeeHtml('srcdoc=');
 });
 
-it('offers four preview sizes in the slide-over and no submit button', function () {
+it('offers Mobile, Tablet and Desktop sizes in the slide-over, with no width field and no submit button', function () {
     $this->makeTheme();
     EmailTemplate::factory()->create();
     $theme = themeFormTheme();
@@ -395,7 +418,8 @@ it('offers four preview sizes in the slide-over and no submit button', function 
     livewire(EditEmailTemplateTheme::class, ['record' => $theme->getRouteKey()])
         ->assertActionExists('preview', fn ($action): bool => $action->getModalSubmitAction() === null)
         ->mountAction('preview')
-        ->assertMountedActionModalSeeHtml(['Mobile', 'Tablet', 'Laptop', 'Custom'])
+        ->assertMountedActionModalSeeHtml(['Mobile', 'Tablet', 'Desktop'])
+        ->assertMountedActionModalDontSeeHtml(['Custom', 'type="number"', 'Laptop'])
         ->assertMountedActionModalSeeHtml('aria-pressed');
 });
 
@@ -432,21 +456,9 @@ it('sets the preview slide-over width and the preview size values', function () 
     $theme = themeFormTheme();
 
     livewire(EditEmailTemplateTheme::class, ['record' => $theme->getRouteKey()])
-        ->assertActionExists('preview', fn ($action): bool => $action->isModalSlideOver())
+        ->assertActionExists('preview', fn ($action): bool => $action->isModalSlideOver() && $action->getModalWidth() === Width::ScreenTwoExtraLarge)
         ->mountAction('preview')
-        ->assertMountedActionModalSeeHtml(['width = clamp(375)', 'width = clamp(768)', 'width = clamp(1280)']);
-});
-
-it('measures the narrowest width the email fits in and never previews below it', function () {
-    $this->makeTheme();
-    EmailTemplate::factory()->create();
-    $theme = themeFormTheme();
-
-    livewire(EditEmailTemplateTheme::class, ['record' => $theme->getRouteKey()])
-        ->mountAction('preview')
-        // The measuring frame may read the email's width but still runs no scripts.
-        ->assertMountedActionModalSeeHtml(["setAttribute('sandbox', 'allow-same-origin')", 'x-bind:min="min"', 'Math.max(this.min'])
-        ->assertMountedActionModalDontSeeHtml('allow-scripts');
+        ->assertMountedActionModalSeeHtml(["choose('mobile', 375)", "choose('tablet', 768)", "choose('desktop', 1280)", "mode: 'desktop'"]);
 });
 
 it('marks the selected preview size', function () {
@@ -456,7 +468,7 @@ it('marks the selected preview size', function () {
 
     livewire(EditEmailTemplateTheme::class, ['record' => $theme->getRouteKey()])
         ->mountAction('preview')
-        ->assertMountedActionModalSeeHtml(["mode === 'mobile' ? 'background-color: var(--primary-600)", "mode === 'custom' ? 'background-color: var(--primary-600)"]);
+        ->assertMountedActionModalSeeHtml(["mode === 'mobile' ? 'background-color: var(--primary-600)", "mode === 'desktop' ? 'background-color: var(--primary-600)"]);
 });
 
 it('keeps rich text of the theme preview out of the admin page', function () {

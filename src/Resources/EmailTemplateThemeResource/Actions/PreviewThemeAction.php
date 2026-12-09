@@ -30,7 +30,7 @@ class PreviewThemeAction extends Action
             ->icon(Heroicon::OutlinedEye)
             ->color('gray')
             ->slideOver()
-            ->modalWidth(Width::SevenExtraLarge)
+            ->modalWidth(Width::ScreenTwoExtraLarge)
             ->modalHeading(__('vb-email-templates::email-templates.theme-form-fields-labels.template-preview'))
             ->modalSubmitAction(false)
             ->modalCancelActionLabel(__('Close'))
