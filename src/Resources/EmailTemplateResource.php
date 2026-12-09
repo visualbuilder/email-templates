@@ -94,6 +94,26 @@ class EmailTemplateResource extends Resource
         return config('filament-email-templates.navigation.templates.position');
     }
 
+    /**
+     * What the header or footer shown round the block list is drawn from: the theme, title and
+     * subtitle in the form, and the logo the email would send. A pasted logo address is used as
+     * typed; an upload not yet saved cannot be shown, so the saved logo stands in until it is.
+     *
+     * @return array{part: string, themeId: mixed, title: mixed, subtitle: mixed, logo: ?string}
+     */
+    protected static function framePreviewData(string $part, Get $get, ?Model $record): array
+    {
+        $pasted = $get('logo_type') === 'paste_url' && is_string($get('logo_url')) && filled($get('logo_url'));
+
+        return [
+            'part' => $part,
+            'themeId' => $get(config('filament-email-templates.theme_table_name').'_id'),
+            'title' => $get('title'),
+            'subtitle' => $get('subtitle'),
+            'logo' => $pasted ? $get('logo_url') : ($record instanceof EmailTemplate ? $record->logo : null),
+        ];
+    }
+
     public static function table(Table $table): Table
     {
         return $table
@@ -378,7 +398,7 @@ class EmailTemplateResource extends Resource
                                                                                 ->visible(fn (Get $get): bool => ! $get('use_layout')),
 
                                                                         SchemaView::make('vb-email-templates::forms.frame-preview')
-                                                                                ->viewData(fn (Get $get): array => ['part' => 'header', 'themeId' => $get(config('filament-email-templates.theme_table_name').'_id'), 'title' => $get('title'), 'subtitle' => $get('subtitle'), 'logo' => $get('logo')])
+                                                                                ->viewData(fn (Get $get, ?Model $record): array => static::framePreviewData('header', $get, $record))
                                                                                 ->key('layout_header')
                                                                                 ->visible(fn (Get $get): bool => (bool) $get('use_layout')),
 
@@ -386,7 +406,7 @@ class EmailTemplateResource extends Resource
                                                                                 ->visible(fn (Get $get): bool => (bool) $get('use_layout')),
 
                                                                         SchemaView::make('vb-email-templates::forms.frame-preview')
-                                                                                ->viewData(fn (Get $get): array => ['part' => 'footer', 'themeId' => $get(config('filament-email-templates.theme_table_name').'_id'), 'title' => $get('title'), 'subtitle' => $get('subtitle'), 'logo' => $get('logo')])
+                                                                                ->viewData(fn (Get $get, ?Model $record): array => static::framePreviewData('footer', $get, $record))
                                                                                 ->key('layout_footer')
                                                                                 ->visible(fn (Get $get): bool => (bool) $get('use_layout')),
 

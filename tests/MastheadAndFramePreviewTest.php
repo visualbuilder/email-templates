@@ -115,3 +115,12 @@ it('saves the subtitle typed on the edit page', function () {
 
     expect($template->refresh()->subtitle)->toBe('January 2027');
 });
+
+it('draws the header on the edit page with the logo the email sends', function () {
+    $template = mastheadTemplate(mastheadTheme(), ['logo' => 'https://cdn.example.com/saved-logo.png']);
+
+    livewire(EditEmailTemplate::class, ['record' => $template->getRouteKey()])
+        ->assertSee('https://cdn.example.com/saved-logo.png')
+        ->fillForm(['logo_type' => 'paste_url', 'logo_url' => 'https://cdn.example.com/pasted-logo.png'])
+        ->assertSee('https://cdn.example.com/pasted-logo.png');
+});
