@@ -2,20 +2,7 @@
 
 All notable changes to `email-templates` will be documented in this file
 
-## 5.12.1 - 2026-12-09
-
-### Fixed
-- **The theme preview showed tokens in a header or footer block as text.** A footer holding `##config.company.legal_name##` showed that code in the theme preview slide-over, where a send and the template preview show the value. The theme preview now fills tokens in the header and footer blocks from the same sample models as the template preview. If you published `email/default_preview.blade.php`, pass `EmailTemplate::createEmailPreviewData()` as the last argument of `EmailTemplateTheme::frameBlocks()` there.
-
-## 5.12.0 - 2026-12-09
-
-### Changed
-- **The logo fields on the template form are shown only when the chosen theme shows the email's logo**: the standard header, or a logo or masthead block with no picture of its own. A hidden logo keeps its saved value.
-- **The Title and Subtitle fields on the template form are shown only when the chosen theme uses them** (`EmailTemplateTheme::showsEmailField()`): a masthead shows both, a title block or the standard header the title, a logo-only header neither. A hidden field keeps its saved value.
-- **Theme editor layout.** The Header and footer block editor takes five sevenths of the theme edit and create pages, where the template preview was. The settings take the other two sevenths. In the two-column layout each column scrolls on its own, so the block editor and the settings stay side by side. The Set Colors and Type and shape sections can be collapsed, like Screenshot. The page is much shorter, so a block can be edited without scrolling past the colour fields.
-- **The theme preview is a slide-over.** A Preview button in the page header opens it. It shows the form as it stands, saved or not, at three sizes: Mobile (375px), Tablet (768px) and Desktop (1280px). The selected size is highlighted, and the slide-over is wide enough to show Desktop without scrolling sideways. The size buttons are centred and stay in view: the preview has a border and the email scrolls inside it. An email wider than the chosen size scrolls sideways inside the frame. The size switch runs in the browser. A colour change no longer shows in a preview on the page while you edit.
-
-## 5.12.0 - 2026-12-09
+## 5.13.0 - 2026-12-09
 
 ### Added
 - **The template form shows the theme's header and footer round the block list.** They are drawn as they will appear in the email and follow the theme, title and subtitle chosen in the form. Read-only: a header or footer is still edited on its theme.
@@ -25,6 +12,8 @@ All notable changes to `email-templates` will be documented in this file
 - The header shown on the template form says that its title and subtitle are the form's Title and Subtitle fields, when the theme's header uses them.
 
 ### Changed
+- **The logo fields on the template form are shown only when the chosen theme shows the email's logo**: the standard header, or a logo or masthead block with no picture of its own. A hidden logo keeps its saved value.
+- **The Title and Subtitle fields on the template form are shown only when the chosen theme uses them** (`EmailTemplateTheme::showsEmailField()`): a masthead shows both, a title block or the standard header the title, a logo-only header neither. A hidden field keeps its saved value.
 - The Title field on the template form no longer carries the note "(Displays large at very top of email)". That described the original fixed layout; where the title appears now depends on the theme's header.
 
 ### Fixed
@@ -33,6 +22,17 @@ All notable changes to `email-templates` will be documented in this file
 ### Upgrading
 - A host that lists `block_types` in its own config adds `MastheadBlock::class` to offer the block.
 - A host that builds email view data itself passes `subtitle` alongside `title`.
+
+## 5.12.1 - 2026-12-09
+
+### Fixed
+- **The theme preview showed tokens in a header or footer block as text.** A footer holding `##config.company.legal_name##` showed that code in the theme preview slide-over, where a send and the template preview show the value. The theme preview now fills tokens in the header and footer blocks from the same sample models as the template preview. If you published `email/default_preview.blade.php`, pass `EmailTemplate::createEmailPreviewData()` as the last argument of `EmailTemplateTheme::frameBlocks()` there.
+
+## 5.12.0 - 2026-12-09
+
+### Changed
+- **Theme editor layout.** The Header and footer block editor takes five sevenths of the theme edit and create pages, where the template preview was. The settings take the other two sevenths. In the two-column layout each column scrolls on its own, so the block editor and the settings stay side by side. The Set Colors and Type and shape sections can be collapsed, like Screenshot. The page is much shorter, so a block can be edited without scrolling past the colour fields.
+- **The theme preview is a slide-over.** A Preview button in the page header opens it. It shows the form as it stands, saved or not, at three sizes: Mobile (375px), Tablet (768px) and Desktop (1280px). The selected size is highlighted, and the slide-over is wide enough to show Desktop without scrolling sideways. The size buttons are centred and stay in view: the preview has a border and the email scrolls inside it. An email wider than the chosen size scrolls sideways inside the frame. The size switch runs in the browser. A colour change no longer shows in a preview on the page while you edit.
 
 ## 5.11.0 - 2026-12-09
 
