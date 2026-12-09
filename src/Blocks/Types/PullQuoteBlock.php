@@ -8,11 +8,12 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Support\Icons\Heroicon;
 use Visualbuilder\EmailTemplates\Blocks\AbstractEmailBlock;
+use Visualbuilder\EmailTemplates\Blocks\Contracts\ProvidesDataRules;
 
 /**
  * A quotation on a panel of the callout colour, with who said it underneath.
  */
-final class PullQuoteBlock extends AbstractEmailBlock
+final class PullQuoteBlock extends AbstractEmailBlock implements ProvidesDataRules
 {
     public function name(): string
     {
@@ -44,6 +45,25 @@ final class PullQuoteBlock extends AbstractEmailBlock
                 ->label('Their role or organisation')
                 ->maxLength(150),
         ];
+    }
+
+    public function dataRules(): array
+    {
+        return [
+            'quote' => ['required', 'string', 'max:600', self::PLAIN_TEXT_RULE],
+            'name' => ['nullable', 'string', 'max:100', self::PLAIN_TEXT_RULE],
+            'role' => ['nullable', 'string', 'max:150', self::PLAIN_TEXT_RULE],
+        ];
+    }
+
+    public function repeaterFields(): array
+    {
+        return [];
+    }
+
+    public function hostLockedFields(): array
+    {
+        return [];
     }
 
     public function summary(array $data): ?string

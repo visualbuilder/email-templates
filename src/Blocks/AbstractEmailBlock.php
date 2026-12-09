@@ -25,6 +25,25 @@ abstract class AbstractEmailBlock implements EmailBlockDefinition
     /** A link field accepts an http(s) URL or a single token such as ##endUser.magic_link##. */
     public const URL_PATTERN = '/^(https?:\/\/\S+|##[A-Za-z0-9_.]+##)$/';
 
+    /** Data rule of a plain-text field (ProvidesDataRules): no HTML tag. */
+    public const PLAIN_TEXT_RULE = 'not_regex:/<[^>]*>/';
+
+    /**
+     * Data rules of rich text a host writes (ProvidesDataRules). A person types into an editor
+     * that does not produce these; a host can pass any HTML. Refused, in order: script, style,
+     * iframe, object, embed, form, link and meta tags; an event handler attribute (on...=); a
+     * javascript: address; a character reference inside a link or source address, which can
+     * spell one.
+     *
+     * @var list<string>
+     */
+    public const RICH_TEXT_RULES = [
+        'not_regex:/<\s*\/?\s*(script|style|iframe|object|embed|form|link|meta)\b/i',
+        'not_regex:/[\s\/"\']on[a-z]+\s*=/i',
+        'not_regex:/j\s*a\s*v\s*a\s*s\s*c\s*r\s*i\s*p\s*t\s*:/i',
+        'not_regex:/(href|src|action|data)\s*=\s*("[^"]*|\'[^\']*|[^\s>]*)&(#|colon|tab|newline)/i',
+    ];
+
     /**
      * Data keys whose string values go through token replacement.
      *

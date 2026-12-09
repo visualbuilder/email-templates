@@ -8,8 +8,9 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Support\Icons\Heroicon;
 use Visualbuilder\EmailTemplates\Blocks\AbstractEmailBlock;
+use Visualbuilder\EmailTemplates\Blocks\Contracts\ProvidesDataRules;
 
-final class ButtonBlock extends AbstractEmailBlock
+final class ButtonBlock extends AbstractEmailBlock implements ProvidesDataRules
 {
     public function name(): string
     {
@@ -44,6 +45,25 @@ final class ButtonBlock extends AbstractEmailBlock
                 ->default('center')
                 ->required(),
         ];
+    }
+
+    public function dataRules(): array
+    {
+        return [
+            'label' => ['required', 'string', 'max:40', self::PLAIN_TEXT_RULE],
+            'url' => ['required', 'string', 'max:2048', 'regex:'.self::URL_PATTERN],
+            'align' => ['required', 'in:left,center,right'],
+        ];
+    }
+
+    public function repeaterFields(): array
+    {
+        return [];
+    }
+
+    public function hostLockedFields(): array
+    {
+        return [];
     }
 
     public function summary(array $data): ?string

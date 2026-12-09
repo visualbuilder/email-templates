@@ -6,8 +6,9 @@ namespace Visualbuilder\EmailTemplates\Blocks\Types;
 
 use Filament\Support\Icons\Heroicon;
 use Visualbuilder\EmailTemplates\Blocks\AbstractEmailBlock;
+use Visualbuilder\EmailTemplates\Blocks\Contracts\ProvidesDataRules;
 
-final class RichTextBlock extends AbstractEmailBlock
+final class RichTextBlock extends AbstractEmailBlock implements ProvidesDataRules
 {
     public function name(): string
     {
@@ -31,6 +32,23 @@ final class RichTextBlock extends AbstractEmailBlock
                 ->label('Text')
                 ->required(),
         ];
+    }
+
+    public function dataRules(): array
+    {
+        return [
+            'content' => ['required', 'string', ...self::RICH_TEXT_RULES],
+        ];
+    }
+
+    public function repeaterFields(): array
+    {
+        return [];
+    }
+
+    public function hostLockedFields(): array
+    {
+        return [];
     }
 
     public function summary(array $data): ?string

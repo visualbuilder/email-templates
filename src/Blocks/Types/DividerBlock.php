@@ -9,8 +9,9 @@ use Filament\Forms\Components\Toggle;
 use Filament\Support\Icons\Heroicon;
 use Visualbuilder\EmailTemplates\Blocks\AbstractEmailBlock;
 use Visualbuilder\EmailTemplates\Blocks\BlockRenderContext;
+use Visualbuilder\EmailTemplates\Blocks\Contracts\ProvidesDataRules;
 
-final class DividerBlock extends AbstractEmailBlock
+final class DividerBlock extends AbstractEmailBlock implements ProvidesDataRules
 {
     public const SPACINGS = ['small' => 'Small', 'medium' => 'Medium', 'large' => 'Large'];
 
@@ -41,6 +42,24 @@ final class DividerBlock extends AbstractEmailBlock
                 ->label('Show a line')
                 ->default(true),
         ];
+    }
+
+    public function dataRules(): array
+    {
+        return [
+            'spacing' => ['required', 'in:'.implode(',', array_keys(self::SPACINGS))],
+            'show_line' => ['boolean'],
+        ];
+    }
+
+    public function repeaterFields(): array
+    {
+        return [];
+    }
+
+    public function hostLockedFields(): array
+    {
+        return [];
     }
 
     public function summary(array $data): ?string

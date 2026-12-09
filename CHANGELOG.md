@@ -2,6 +2,13 @@
 
 All notable changes to `email-templates` will be documented in this file
 
+## 5.14.0 - unreleased
+
+### Added
+- **Template form operations and block catalogue for hosts** (set fields; add, replace, move, remove blocks), validated by per-block data rules. `TemplateFormOperations::apply()` takes a template form's state and a list of operations and returns the new state, the values it replaced and a line of plain words per operation. It saves nothing: the host puts the state into its form. `EmailBlockCatalogue::describe()` lists the block types a host can write, with the rules of each field.
+- **`ProvidesDataRules`**, a contract a block type implements to be written by a host. The Text, Hero, Columns, Button, Card, Quote, Dated list and Divider blocks implement it. A block without it can be moved and removed by a host, but not added or replaced.
+- A plain-text field a host writes may not hold an HTML tag. Rich text a host writes may not hold `script`, `style`, `iframe`, `object`, `embed`, `form`, `link` or `meta` tags, event handler attributes or `javascript:` addresses. A host cannot set a block's images: a replaced block of the same type keeps them.
+
 ## 5.13.1 - 2026-12-09
 
 ### Changed
