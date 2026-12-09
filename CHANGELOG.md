@@ -2,6 +2,11 @@
 
 All notable changes to `email-templates` will be documented in this file
 
+## 5.11.0 - 2026-12-09
+
+### Added
+- **The theme picker on the template form shows what each theme looks like.** Each option, and the chosen theme, has a small picture beside its name: the theme's screenshot when it has one, otherwise a sketch of an email in the theme's own colours. `EmailTemplateTheme::pickerLabel()` returns that row for use in other selects.
+
 ## 5.10.4 - 2026-12-09
 
 ### Fixed
