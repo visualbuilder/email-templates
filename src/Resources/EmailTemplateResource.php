@@ -95,6 +95,22 @@ class EmailTemplateResource extends Resource
     }
 
     /**
+     * Whether the theme chosen in the form (or the default theme) shows the email's title or
+     * subtitle. A field the theme never shows is hidden; its saved value is kept.
+     *
+     * @param  'title'|'subtitle'  $field
+     */
+    protected static function themeShows(string $field, Get $get): bool
+    {
+        $themeId = $get(config('filament-email-templates.theme_table_name').'_id');
+        $theme = filled($themeId)
+            ? EmailTemplateTheme::query()->find($themeId)
+            : EmailTemplateTheme::query()->where('is_default', true)->first();
+
+        return $theme?->showsEmailField($field) ?? ($field === 'title');
+    }
+
+    /**
      * What the header or footer shown round the block list is drawn from: the theme, title and
      * subtitle in the form, and the logo the email would send. A pasted logo address is used as
      * typed; an upload not yet saved cannot be shown, so the saved logo stands in until it is.
@@ -365,11 +381,13 @@ class EmailTemplateResource extends Resource
                                                                                 ->label(__('vb-email-templates::email-templates.form-fields-labels.title'))
                                                                                 ->maxLength(191)
                                                                                 // A theme header can show the title, so the header on this page follows it.
+                                                                                ->visible(fn (Get $get): bool => static::themeShows('title', $get))
                                                                                 ->live(onBlur: true),
 
                                                                         TextInput::make('subtitle')
                                                                                 ->label(__('vb-email-templates::email-templates.form-fields-labels.subtitle'))
                                                                                 ->maxLength(191)
+                                                                                ->visible(fn (Get $get): bool => static::themeShows('subtitle', $get))
                                                                                 ->live(onBlur: true),
 
                                                                         Toggle::make('use_layout')

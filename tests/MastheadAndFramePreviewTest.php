@@ -145,3 +145,32 @@ it('previews the body blocks in the theme chosen for the template, not the defau
         ->assertSeeHtml('fillcolor=&quot;#FEDCBA&quot;')
         ->assertDontSeeHtml('fillcolor=&quot;#ABCDEF&quot;');
 });
+
+it('shows the title and subtitle fields only when the chosen theme uses them', function () {
+    $masthead = mastheadTheme();
+    $logoOnly = mastheadTheme(['name' => 'Logo only', 'header_layout' => [['type' => 'logo', 'data' => []]]]);
+    $titleBlock = mastheadTheme(['name' => 'Title block', 'header_layout' => [['type' => 'logo', 'data' => []], ['type' => 'hero_title', 'data' => []]]]);
+    $standard = mastheadTheme(['name' => 'Standard header', 'header_layout' => null, 'footer_layout' => null]);
+    $template = mastheadTemplate($masthead, ['title' => 'Navigator news', 'subtitle' => 'December 2026']);
+    $themeField = config('filament-email-templates.theme_table_name').'_id';
+
+    livewire(EditEmailTemplate::class, ['record' => $template->getRouteKey()])
+        ->assertFormFieldVisible('title')
+        ->assertFormFieldVisible('subtitle')
+        ->fillForm([$themeField => $titleBlock->id])
+        ->assertFormFieldVisible('title')
+        ->assertFormFieldHidden('subtitle')
+        ->fillForm([$themeField => $standard->id])
+        ->assertFormFieldVisible('title')
+        ->assertFormFieldHidden('subtitle')
+        ->fillForm([$themeField => $logoOnly->id])
+        ->assertFormFieldHidden('title')
+        ->assertFormFieldHidden('subtitle')
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    // A hidden field keeps what was saved, so going back to the first theme brings the words back.
+    expect($template->refresh())
+        ->title->toBe('Navigator news')
+        ->subtitle->toBe('December 2026');
+});

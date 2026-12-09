@@ -185,6 +185,31 @@ class EmailTemplateTheme extends Model implements HasMedia
     }
 
     /**
+     * Whether an email on this theme shows its own title or subtitle anywhere, so a form can hide
+     * a field that would change nothing. A theme with no header blocks has the standard header,
+     * which shows the title. Otherwise it depends on the blocks: a masthead shows both, a title
+     * block the title.
+     *
+     * @param  'title'|'subtitle'  $field
+     */
+    public function showsEmailField(string $field): bool
+    {
+        $header = is_array($this->header_layout) ? $this->header_layout : [];
+
+        if ($header === []) {
+            return $field === 'title';
+        }
+
+        $types = collect([...$header, ...(is_array($this->footer_layout) ? $this->footer_layout : [])])->pluck('type');
+
+        return match ($field) {
+            'title' => $types->intersect(['masthead', 'hero_title'])->isNotEmpty(),
+            'subtitle' => $types->contains('masthead'),
+            default => false,
+        };
+    }
+
+    /**
      * Renders header and footer block lists to email table rows. A null or empty list gives null,
      * which tells the frame view to use the standard part.
      *
