@@ -363,7 +363,9 @@ it('moves the block editor to the left of the theme form and the preview out of 
     $components = collect($schema->getComponents());
 
     expect($components->first()->getHeading())->toBe(__('Header and footer'))
-        ->and($components->first()->getColumnSpan('lg'))->toBe(2)
+        ->and($components->first()->getColumnSpan('lg'))->toBe(5)
+        ->and($components->last()->getColumnSpan('lg'))->toBe(2)
+        ->and($schema->getColumns('lg'))->toBe(7)
         ->and(collect($schema->getFlatComponents())->contains(fn ($c) => $c instanceof View))->toBeFalse();
 });
 
@@ -432,7 +434,29 @@ it('sets the preview slide-over width and the preview size values', function () 
     livewire(EditEmailTemplateTheme::class, ['record' => $theme->getRouteKey()])
         ->assertActionExists('preview', fn ($action): bool => $action->isModalSlideOver())
         ->mountAction('preview')
-        ->assertMountedActionModalSeeHtml(['width = 375', 'width = 768', 'width = 1280']);
+        ->assertMountedActionModalSeeHtml(['width = clamp(375)', 'width = clamp(768)', 'width = clamp(1280)']);
+});
+
+it('measures the narrowest width the email fits in and never previews below it', function () {
+    $this->makeTheme();
+    EmailTemplate::factory()->create();
+    $theme = themeFormTheme();
+
+    livewire(EditEmailTemplateTheme::class, ['record' => $theme->getRouteKey()])
+        ->mountAction('preview')
+        // The measuring frame may read the email's width but still runs no scripts.
+        ->assertMountedActionModalSeeHtml(["setAttribute('sandbox', 'allow-same-origin')", 'x-bind:min="min"', 'Math.max(this.min'])
+        ->assertMountedActionModalDontSeeHtml('allow-scripts');
+});
+
+it('marks the selected preview size', function () {
+    $this->makeTheme();
+    EmailTemplate::factory()->create();
+    $theme = themeFormTheme();
+
+    livewire(EditEmailTemplateTheme::class, ['record' => $theme->getRouteKey()])
+        ->mountAction('preview')
+        ->assertMountedActionModalSeeHtml(["mode === 'mobile' ? 'background-color: var(--primary-600)", "mode === 'custom' ? 'background-color: var(--primary-600)"]);
 });
 
 it('keeps rich text of the theme preview out of the admin page', function () {

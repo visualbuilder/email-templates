@@ -5,8 +5,8 @@ All notable changes to `email-templates` will be documented in this file
 ## 5.11.0 - 2026-12-09
 
 ### Changed
-- **Theme editor layout.** The Header and footer block editor takes the left two thirds of the theme edit and create pages, where the template preview was. The settings stay in the right third. The page is much shorter, so a block can be edited without scrolling past the colour fields.
-- **The theme preview is a slide-over.** A Preview button in the page header opens it. It shows the form as it stands, saved or not, with Mobile, Tablet, Laptop and Custom widths. The size switch runs in the browser. A colour change no longer shows in a preview on the page while you edit.
+- **Theme editor layout.** The Header and footer block editor takes five sevenths of the theme edit and create pages, where the template preview was. The settings take the other two sevenths. The page is much shorter, so a block can be edited without scrolling past the colour fields.
+- **The theme preview is a slide-over.** A Preview button in the page header opens it. It shows the form as it stands, saved or not, with Mobile, Tablet, Laptop and Custom widths, and the selected size is highlighted. The size switch runs in the browser. No size goes below the narrowest width the whole email fits in, which is measured when the preview opens, so a fixed-width layout is never cut off. A colour change no longer shows in a preview on the page while you edit.
 
 ## 5.10.4 - 2026-12-09
 

@@ -93,7 +93,7 @@ class EmailTemplateThemeResource extends Resource
                                         Text::make(__('Leave the footer empty to use the standard support details and footer links. Campaign sends add an unsubscribe link below the footer, which cannot be removed.'))
                                                 ->key('footer_note'),
                                 ])
-                                ->columnSpan(['lg' => 2]),
+                                ->columnSpan(['lg' => 5]),
                         Group::make()
                                 ->schema([
                                         Section::make()
@@ -236,9 +236,9 @@ class EmailTemplateThemeResource extends Resource
                                                 ]),
 
                                 ])
-                                ->columnSpan(['lg' => 1]),
+                                ->columnSpan(['lg' => 2]),
 
-                ])->columns(3);
+                ])->columns(7);
     }
 
     public static function getPreviewData()
