@@ -214,23 +214,32 @@ class EmailTemplateResource extends Resource
                                         ->deselectRecordsAfterCompletion()
                                         ->action(function (\Illuminate\Database\Eloquent\Collection $records): void {
                                             $dispatched = 0;
+                                            $unrendered = 0;
 
                                             foreach ($records as $record) {
                                                 try {
                                                     $data = $record->getEmailPreviewData();
                                                     $html = view($record->renderViewPath(), ['data' => $data])->render();
 
-                                                    \Visualbuilder\EmailTemplates\Jobs\CaptureEmailScreenshot::dispatch($record, $html);
+                                                    \Visualbuilder\EmailTemplates\Jobs\CaptureEmailScreenshot::dispatch($record, $html, auth()->user());
                                                     $dispatched++;
                                                 } catch (\Throwable $e) {
+                                                    $unrendered++;
                                                     Log::warning('Email template screenshot skipped: the template failed to render.', ['email_template_id' => $record->getKey(), 'exception' => $e]);
                                                 }
                                             }
 
+                                            $body = __('Screenshots will appear as they complete. A capture that fails is reported in your notifications.');
+
+                                            if ($unrendered > 0) {
+                                                $body .= ' '.__(':count could not be rendered.', ['count' => $unrendered]);
+                                            }
+
                                             Notification::make()
                                                     ->title(__(':count screenshot jobs queued', ['count' => $dispatched]))
-                                                    ->body(__('Screenshots will appear as they complete.'))
-                                                    ->success()
+                                                    ->body($body)
+                                                    ->color($unrendered > 0 ? 'warning' : 'success')
+                                                    ->icon($unrendered > 0 ? 'heroicon-o-exclamation-triangle' : 'heroicon-o-check-circle')
                                                     ->send();
                                         }),
                                 DeleteBulkAction::make(),

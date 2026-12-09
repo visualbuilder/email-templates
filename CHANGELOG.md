@@ -2,6 +2,11 @@
 
 All notable changes to `email-templates` will be documented in this file
 
+## 5.10.4 - 2026-12-09
+
+### Fixed
+- **A failed screenshot capture is reported.** `CaptureEmailScreenshot` takes an optional user to notify. That user gets one database notification "Screenshot capture failed for <template>" when the capture returns no image, or after the last retry throws. A capture that throws once and then succeeds sends nothing. The bulk Capture Screenshots action passes the current user and adds "N could not be rendered" to its notification, as a warning, when templates fail to render.
+
 ## 5.10.3 - 2026-12-09
 
 ### Fixed
