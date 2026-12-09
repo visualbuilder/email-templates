@@ -59,9 +59,10 @@ corner shapes come from its theme.
 ### Theme Editor
 ![Email Preview](https://raw.githubusercontent.com/visualbuilder/email-templates/5.x/media/ThemeEditor.jpg)
 
-### HTML Email Template Editor
+### Email Template Editor
 
-Edit email content in the admin and use tokens to inject model or config content.
+Edit email content in the admin. Build the body from blocks, each shown as it will look in the email, inside the
+header and footer of the chosen theme. Use tokens to inject model or config content.
 
 ![Email Preview](https://raw.githubusercontent.com/visualbuilder/email-templates/5.x/media/EmailEditor.png)
 
@@ -311,6 +312,8 @@ General, sorted alphabetically), and typing `##` opens an inline autocompleter t
 and insert without leaving the keyboard. Inserted tokens render as non-editable badge
 chips so they can't be mistyped or half-deleted; the badge wrapper is stripped
 automatically at send time.
+
+![Insert token menu](https://raw.githubusercontent.com/visualbuilder/email-templates/5.x/media/TokenMenu.png)
 
 The catalogue is powered by the `TokenRegistry` singleton and built from:
 
