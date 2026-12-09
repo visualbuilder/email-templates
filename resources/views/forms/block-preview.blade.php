@@ -23,6 +23,8 @@
     title="{{ __('Email block preview') }}"
     loading="lazy"
     x-data="{
+        resize: null,
+        mutation: null,
         fit() {
             try {
                 const height = Math.ceil($el.contentDocument.body.scrollHeight)
@@ -34,13 +36,23 @@
         },
         watch() {
             this.fit()
+            this.resize?.disconnect()
 
             try {
-                new ResizeObserver(() => this.fit()).observe($el.contentDocument.body)
+                this.resize = new ResizeObserver(() => this.fit())
+                this.resize.observe($el.contentDocument.body)
             } catch (error) {}
         },
+        init() {
+            this.watch()
+            this.mutation = new MutationObserver(() => this.fit())
+            this.mutation.observe($el, { attributes: true, attributeFilter: ['style'] })
+        },
+        destroy() {
+            this.resize?.disconnect()
+            this.mutation?.disconnect()
+        },
     }"
-    x-init="watch(); new MutationObserver(() => fit()).observe($el, { attributes: true, attributeFilter: ['style'] })"
     x-on:load="watch()"
     style="display: block; width: 100%; height: 80px; border: 0;"
 ></iframe>
