@@ -2,6 +2,7 @@
 
 namespace Visualbuilder\EmailTemplates\Resources;
 
+use Visualbuilder\EmailTemplates\Models\EmailTemplateTheme;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
@@ -317,7 +318,10 @@ class EmailTemplateResource extends Resource
 
                                                                         Select::make(config('filament-email-templates.theme_table_name').'_id')
                                                                                 ->label(__('vb-email-templates::email-templates.form-fields-labels.theme'))
-                                                                                ->relationship(name: 'theme', titleAttribute: 'name')
+                                                                                ->relationship(name: 'theme', titleAttribute: 'name', modifyQueryUsing: fn (Builder $query): Builder => $query->with('media'))
+                                                                                // Each option, and the chosen one, shows the theme's screenshot or its colours beside the name.
+                                                                                ->getOptionLabelFromRecordUsing(fn (EmailTemplateTheme $record): string => $record->pickerLabel())
+                                                                                ->allowHtml()
                                                                                 ->native(false)
                                                                 ]
                                                         ),
