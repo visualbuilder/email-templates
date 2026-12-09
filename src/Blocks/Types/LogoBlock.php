@@ -54,7 +54,9 @@ final class LogoBlock extends AbstractEmailBlock
                 ->integer()
                 ->minValue(self::MIN_WIDTH)
                 ->maxValue(self::maxWidth())
-                ->placeholder((string) self::standardWidth()),
+                ->placeholder((string) self::standardWidth())
+                // The upload is resized in the browser to twice this width, so the uploader must see a change.
+                ->live(onBlur: true),
             Select::make('align')
                 ->label('Position')
                 ->options(self::ALIGNMENTS)
