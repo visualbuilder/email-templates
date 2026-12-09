@@ -17,6 +17,9 @@ All notable changes to `email-templates` will be documented in this file
 - **A host can narrow and order the Insert Token list per form.** `TokenRegistry::scopeMenuUsing()` takes a callback given the form's state, its record and the page; it returns the group labels to offer (`only`) and those to list first (`first`), so a template is not offered tokens its sender never fills. Without a callback every group is offered, as before.
 - The header shown on the template form says that its title and subtitle are the form's Title and Subtitle fields, when the theme's header uses them.
 
+### Changed
+- The Title field on the template form no longer carries the note "(Displays large at very top of email)". That described the original fixed layout; where the title appears now depends on the theme's header.
+
 ### Fixed
 - **Block previews did not look like the email.** They were drawn in the default theme without the email's `<head>`. They now use the theme chosen on the page (or the colours being edited on a theme) inside the email's own head, on the page colour.
 

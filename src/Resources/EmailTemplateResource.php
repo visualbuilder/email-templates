@@ -363,7 +363,6 @@ class EmailTemplateResource extends Resource
 
                                                                         TextInput::make('title')
                                                                                 ->label(__('vb-email-templates::email-templates.form-fields-labels.title'))
-                                                                                ->hint(__('vb-email-templates::email-templates.form-fields-labels.title-hint'))
                                                                                 ->maxLength(191)
                                                                                 // A theme header can show the title, so the header on this page follows it.
                                                                                 ->live(onBlur: true),
