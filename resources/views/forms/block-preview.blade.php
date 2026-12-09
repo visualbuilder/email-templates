@@ -1,12 +1,26 @@
 @php
-    $theme = \Visualbuilder\EmailTemplates\Models\EmailTemplateTheme::query()->where('is_default', true)->first()?->colours ?? [];
+    /*
+     * A block drawn as the email will draw it: in the colours and type of the theme chosen on this
+     * page, inside the email's own <head>, so its fonts and its narrow-screen rules apply.
+     * $this is the Livewire page. A theme page holds the colours being edited; a template page
+     * holds the chosen theme's id; anywhere else the default theme is used.
+     */
+    $state = isset($this) && is_array($this->data ?? null) ? $this->data : [];
+    $themeId = $state[config('filament-email-templates.theme_table_name').'_id'] ?? null;
+
+    if (is_array($state['colours'] ?? null)) {
+        $theme = $state['colours'];
+    } else {
+        $themes = \Visualbuilder\EmailTemplates\Models\EmailTemplateTheme::query();
+        $theme = (filled($themeId) ? $themes->find($themeId) : null)?->colours
+            ?? $themes->where('is_default', true)->first()?->colours
+            ?? [];
+    }
+
     $html = app(\Visualbuilder\EmailTemplates\Layout\EmailLayoutRenderer::class)->withTheme($theme)->renderBlock($type, $data, null);
 
     // The block HTML holds editor content, so it is shown in a sandboxed iframe (no scripts) rather than inline in the admin page. Blade escapes it into srcdoc.
-    $document = '<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="margin: 0;">'
-        .'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: '.(int) config('filament-email-templates.content_width').'px; margin: 0 auto;">'
-        .$html
-        .'</table></body></html>';
+    $document = \Visualbuilder\EmailTemplates\Layout\ThemeDesign::previewDocument($theme, $html);
 @endphp
 {{--
     allow-same-origin without allow-scripts: the content still cannot run scripts, and the page

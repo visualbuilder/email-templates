@@ -166,6 +166,24 @@ final class ThemeDesign
         return [...$theme, ...$onBand];
     }
 
+    /**
+     * A whole HTML document holding rows of an email, for a preview frame in the admin: the
+     * email's own <head> (fonts, link colour, narrow-screen rules) and the page colour behind the
+     * rows, so a part looks as it does in the finished email.
+     *
+     * @param  array<string, mixed>  $theme
+     */
+    public static function previewDocument(array $theme, string $rows): string
+    {
+        $theme += ['anchor_color' => '#333333', 'header_bg_color' => '#ffffff', 'body_bg_color' => '#ffffff'];
+        $page = self::hex($theme['body_bg_color']) ?? '#ffffff';
+
+        return view('vb-email-templates::email.parts._head', ['data' => ['theme' => $theme]])->render()
+            .'<div style="background-color: '.$page.';">'
+            .'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">'.$rows.'</table>'
+            .'</div></body></html>';
+    }
+
     /** White on a dark colour, near-black on a light one. */
     public static function readableOn(string $hex): string
     {

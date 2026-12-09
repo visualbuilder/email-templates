@@ -21,8 +21,7 @@
     }
 
     // Sandboxed like a block preview: the theme's blocks hold editor content. Blade escapes it into srcdoc.
-    $document = $html === null ? null : '<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="margin: 0;">'
-        .'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">'.$html.'</table></body></html>';
+    $document = $html === null ? null : \Visualbuilder\EmailTemplates\Layout\ThemeDesign::previewDocument($themeModel->colours ?? [], $html);
 @endphp
 <div>
     <p class="fi-sc-text" style="margin-bottom: 0.5rem;">

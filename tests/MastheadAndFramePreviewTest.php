@@ -124,3 +124,22 @@ it('draws the header on the edit page with the logo the email sends', function (
         ->fillForm(['logo_type' => 'paste_url', 'logo_url' => 'https://cdn.example.com/pasted-logo.png'])
         ->assertSee('https://cdn.example.com/pasted-logo.png');
 });
+
+it('previews the body blocks in the theme chosen for the template, not the default theme', function () {
+    EmailTemplateTheme::factory()->create(['is_default' => true, 'colours' => [...mastheadColours(), 'button_bg_color' => '#111111']]);
+    $theme = mastheadTheme(['colours' => [...mastheadColours(), 'button_bg_color' => '#ABCDEF']]);
+    $other = mastheadTheme(['name' => 'Other theme', 'colours' => [...mastheadColours(), 'button_bg_color' => '#FEDCBA']]);
+    $template = mastheadTemplate($theme, [
+        'layout' => [['type' => 'button', 'data' => ['label' => 'Book now', 'url' => 'https://example.com', 'align' => 'center']]],
+    ]);
+
+    livewire(EditEmailTemplate::class, ['record' => $template->getRouteKey()])
+        ->assertSee('Book now')
+        // The button's own fill, as escaped into the preview frame. The theme picker also lists
+        // every theme's colours, so a bare colour would match there.
+        ->assertSeeHtml('fillcolor=&quot;#ABCDEF&quot;')
+        ->assertDontSeeHtml('fillcolor=&quot;#111111&quot;')
+        ->fillForm([config('filament-email-templates.theme_table_name').'_id' => $other->id])
+        ->assertSeeHtml('fillcolor=&quot;#FEDCBA&quot;')
+        ->assertDontSeeHtml('fillcolor=&quot;#ABCDEF&quot;');
+});
