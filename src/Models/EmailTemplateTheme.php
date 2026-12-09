@@ -2,6 +2,8 @@
 
 namespace Visualbuilder\EmailTemplates\Models;
 
+use Visualbuilder\EmailTemplates\Layout\ThemeDesign;
+use Throwable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -97,6 +99,52 @@ class EmailTemplateTheme extends Model implements HasMedia
     public function setTableFromConfig()
     {
         $this->table = config('filament-email-templates.theme_table_name');
+    }
+
+    /**
+     * The theme as a row in a picker: a small picture, then the name. The picture is the theme's
+     * screenshot when it has one, otherwise a sketch of an email in the theme's own colours.
+     * Returned as HTML for a select that allows it; the name is escaped and every colour checked.
+     */
+    public function pickerLabel(): string
+    {
+        $box = 'display: inline-block; width: 40px; height: 52px; flex-shrink: 0; overflow: hidden; border: 1px solid rgba(128, 128, 128, 0.35); border-radius: 4px;';
+        $url = $this->pickerThumbnailUrl();
+
+        if ($url !== null) {
+            $picture = '<img src="'.e($url).'" alt="" loading="lazy" style="'.$box.' object-fit: cover; object-position: top;">';
+        } else {
+            $colours = is_array($this->colours) ? $this->colours : [];
+            $colour = static fn (string $key, string $default): string => ThemeDesign::hex($colours[$key] ?? null) ?? $default;
+
+            $picture = '<span aria-hidden="true" style="'.$box.' background-color: '.$colour('body_bg_color', '#f4f4f4').';">'
+                .'<span style="display: block; height: 11px; background-color: '.$colour('header_bg_color', '#ffffff').';"></span>'
+                .'<span style="display: block; height: 30px; margin: 0 5px; background-color: '.$colour('content_bg_color', '#ffffff').';">'
+                .'<span style="display: block; width: 14px; height: 5px; position: relative; top: 19px; left: 4px; border-radius: 2px; background-color: '.$colour('button_bg_color', '#333333').';"></span>'
+                .'</span>'
+                .'<span style="display: block; height: 11px; background-color: '.$colour('footer_bg_color', '#333333').';"></span>'
+                .'</span>';
+        }
+
+        return '<span style="display: flex; align-items: center; gap: 10px;">'.$picture.'<span>'.e((string) $this->name).'</span></span>';
+    }
+
+    /** The screenshot's address, signed when its disk is private; null when there is none. */
+    protected function pickerThumbnailUrl(): ?string
+    {
+        $media = $this->getFirstMedia('screenshot');
+
+        if ($media === null) {
+            return null;
+        }
+
+        $conversion = $media->hasGeneratedConversion('thumb') ? 'thumb' : '';
+
+        try {
+            return $media->getTemporaryUrl(now()->addHour(), $conversion);
+        } catch (Throwable) {
+            return $media->getUrl($conversion);
+        }
     }
 
     public function registerMediaCollections(): void
