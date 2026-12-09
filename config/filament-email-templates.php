@@ -168,6 +168,7 @@ return [
         \Visualbuilder\EmailTemplates\Blocks\Types\DividerBlock::class,
         \Visualbuilder\EmailTemplates\Blocks\Types\SavedBlock::class,
         \Visualbuilder\EmailTemplates\Blocks\Types\LogoBlock::class,
+        \Visualbuilder\EmailTemplates\Blocks\Types\MastheadBlock::class,
         \Visualbuilder\EmailTemplates\Blocks\Types\HeroTitleBlock::class,
         \Visualbuilder\EmailTemplates\Blocks\Types\SupportBlock::class,
         \Visualbuilder\EmailTemplates\Blocks\Types\SocialLinksBlock::class,

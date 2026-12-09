@@ -1,0 +1,117 @@
+<?php
+
+use Visualbuilder\EmailTemplates\Models\EmailTemplate;
+use Visualbuilder\EmailTemplates\Models\EmailTemplateTheme;
+use Visualbuilder\EmailTemplates\Resources\EmailTemplateResource\Pages\EditEmailTemplate;
+
+use function Pest\Livewire\livewire;
+
+function mastheadColours(): array
+{
+    return [
+        'header_bg_color' => '#FAFAFA', 'body_bg_color' => '#FAFAFA', 'content_bg_color' => '#FFFFFF',
+        'footer_bg_color' => '#333333', 'callout_bg_color' => '#EEEEEE', 'button_bg_color' => '#1E88E5',
+        'body_color' => '#333333', 'callout_color' => '#000000', 'button_color' => '#FFFFFF', 'anchor_color' => '#1E88E5',
+    ];
+}
+
+function mastheadTheme(array $attributes = []): EmailTemplateTheme
+{
+    return EmailTemplateTheme::factory()->create([
+        'colours' => mastheadColours(),
+        'header_layout' => [['type' => 'masthead', 'data' => ['width' => 150, 'alt' => 'Example Co', 'link_url' => 'https://example.com']]],
+        'footer_layout' => [['type' => 'rich_text', 'data' => ['content' => '<p>Example Co, 1 Example Street</p>']]],
+        ...$attributes,
+    ]);
+}
+
+function mastheadTemplate(EmailTemplateTheme $theme, array $attributes = []): EmailTemplate
+{
+    return EmailTemplate::factory()->create([
+        config('filament-email-templates.theme_table_name').'_id' => $theme->id,
+        'title' => 'Navigator news',
+        'subtitle' => 'December 2026',
+        'layout' => [['type' => 'rich_text', 'data' => ['content' => '<p>Body text</p>']]],
+        ...$attributes,
+    ]);
+}
+
+it('draws the logo, the email title and its subtitle in a masthead', function () {
+    $template = mastheadTemplate(mastheadTheme());
+
+    $html = base64_decode($template->getBase64EmailPreviewData());
+
+    expect($html)
+        ->toContain('<!-- BLOCK: MASTHEAD -->')
+        ->toContain('Navigator news')
+        ->toContain('December 2026')
+        ->toContain('alt="Example Co"')
+        ->toContain('width="150"')
+        ->toContain('href="https://example.com"');
+});
+
+it('leaves the subtitle line out of a masthead when the email has none', function () {
+    $template = mastheadTemplate(mastheadTheme(), ['subtitle' => null]);
+
+    $html = base64_decode($template->getBase64EmailPreviewData());
+
+    expect($html)->toContain('Navigator news')
+        ->not->toContain('font-weight: 400;"></p>')
+        ->and(substr_count($html, 'line-height: 20px; font-weight: 400;'))->toBe(0);
+});
+
+it('replaces tokens in the subtitle of a sent email', function () {
+    $template = mastheadTemplate(mastheadTheme(), ['subtitle' => 'Issue for ##config.app.name##']);
+
+    expect($template->getEmailPreviewData()['subtitle'])->toBe('Issue for '.config('app.name'));
+});
+
+it('never draws a masthead logo wider than its limit', function () {
+    $template = mastheadTemplate(mastheadTheme([
+        'header_layout' => [['type' => 'masthead', 'data' => ['width' => 5000]]],
+    ]));
+
+    expect(base64_decode($template->getBase64EmailPreviewData()))->toContain('width="300"');
+});
+
+it('shows the theme header and footer round the block list on the edit page', function () {
+    $template = mastheadTemplate(mastheadTheme());
+
+    livewire(EditEmailTemplate::class, ['record' => $template->getRouteKey()])
+        ->assertSee('Header, from the theme')
+        ->assertSee('Footer, from the theme')
+        // The frames are escaped into the srcdoc of their sandboxed iframes.
+        ->assertSeeHtml('title="Theme header preview"')
+        ->assertSeeHtml('title="Theme footer preview"')
+        ->assertSee('Navigator news')
+        ->assertSee('December 2026')
+        ->assertSee('1 Example Street');
+});
+
+it('follows the title, the subtitle and the theme typed into the form', function () {
+    $template = mastheadTemplate(mastheadTheme());
+    $other = mastheadTheme([
+        'name' => 'Other theme',
+        'footer_layout' => [['type' => 'rich_text', 'data' => ['content' => '<p>Other Co footer</p>']]],
+    ]);
+
+    livewire(EditEmailTemplate::class, ['record' => $template->getRouteKey()])
+        ->fillForm(['title' => 'Spring bulletin', 'subtitle' => 'April 2027'])
+        ->assertSee('Spring bulletin')
+        ->assertSee('April 2027')
+        ->assertDontSee('December 2026')
+        ->fillForm([config('filament-email-templates.theme_table_name').'_id' => $other->id])
+        ->assertSee('Other Co footer')
+        ->assertDontSee('1 Example Street');
+});
+
+it('saves the subtitle typed on the edit page', function () {
+    $template = mastheadTemplate(mastheadTheme());
+
+    livewire(EditEmailTemplate::class, ['record' => $template->getRouteKey()])
+        ->fillForm(['subtitle' => 'January 2027'])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($template->refresh()->subtitle)->toBe('January 2027');
+});

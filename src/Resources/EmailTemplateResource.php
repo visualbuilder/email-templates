@@ -24,6 +24,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
+use Filament\Schemas\Components\View as SchemaView;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
@@ -322,6 +323,8 @@ class EmailTemplateResource extends Resource
                                                                                 // Each option, and the chosen one, shows the theme's screenshot or its colours beside the name.
                                                                                 ->getOptionLabelFromRecordUsing(fn (EmailTemplateTheme $record): string => $record->pickerLabel())
                                                                                 ->allowHtml()
+                                                                                // The header and footer shown round the block list follow the chosen theme.
+                                                                                ->live()
                                                                                 ->native(false)
                                                                 ]
                                                         ),
@@ -341,7 +344,14 @@ class EmailTemplateResource extends Resource
                                                                         TextInput::make('title')
                                                                                 ->label(__('vb-email-templates::email-templates.form-fields-labels.title'))
                                                                                 ->hint(__('vb-email-templates::email-templates.form-fields-labels.title-hint'))
-                                                                                ->maxLength(191),
+                                                                                ->maxLength(191)
+                                                                                // A theme header can show the title, so the header on this page follows it.
+                                                                                ->live(onBlur: true),
+
+                                                                        TextInput::make('subtitle')
+                                                                                ->label(__('vb-email-templates::email-templates.form-fields-labels.subtitle'))
+                                                                                ->maxLength(191)
+                                                                                ->live(onBlur: true),
 
                                                                         Toggle::make('use_layout')
                                                                                 ->label(__('Build the body from blocks'))
@@ -367,15 +377,21 @@ class EmailTemplateResource extends Resource
                                                                                 ->default("<p>Dear ##user.first_name##, </p>")
                                                                                 ->visible(fn (Get $get): bool => ! $get('use_layout')),
 
-                                                                        Text::make(__('Header: the theme header is shown above the body.'))
+                                                                        SchemaView::make('vb-email-templates::forms.frame-preview')
+                                                                                ->viewData(fn (Get $get): array => ['part' => 'header', 'themeId' => $get(config('filament-email-templates.theme_table_name').'_id'), 'title' => $get('title'), 'subtitle' => $get('subtitle'), 'logo' => $get('logo')])
                                                                                 ->key('layout_header')
                                                                                 ->visible(fn (Get $get): bool => (bool) $get('use_layout')),
 
                                                                         EmailLayoutBuilder::make('layout')
                                                                                 ->visible(fn (Get $get): bool => (bool) $get('use_layout')),
 
-                                                                        Text::make(__('Footer: the theme footer is shown below the body. Campaign sends also add an unsubscribe link, which cannot be removed.'))
+                                                                        SchemaView::make('vb-email-templates::forms.frame-preview')
+                                                                                ->viewData(fn (Get $get): array => ['part' => 'footer', 'themeId' => $get(config('filament-email-templates.theme_table_name').'_id'), 'title' => $get('title'), 'subtitle' => $get('subtitle'), 'logo' => $get('logo')])
                                                                                 ->key('layout_footer')
+                                                                                ->visible(fn (Get $get): bool => (bool) $get('use_layout')),
+
+                                                                        Text::make(__('Campaign sends also add an unsubscribe link below the footer, which cannot be removed.'))
+                                                                                ->key('layout_footer_note')
                                                                                 ->visible(fn (Get $get): bool => (bool) $get('use_layout')),
 
                                                                         Radio::make('logo_type')

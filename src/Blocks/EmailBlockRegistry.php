@@ -16,6 +16,7 @@ use Visualbuilder\EmailTemplates\Blocks\Types\HeroBlock;
 use Visualbuilder\EmailTemplates\Blocks\Types\HeroTitleBlock;
 use Visualbuilder\EmailTemplates\Blocks\Types\ImageBlock;
 use Visualbuilder\EmailTemplates\Blocks\Types\LogoBlock;
+use Visualbuilder\EmailTemplates\Blocks\Types\MastheadBlock;
 use Visualbuilder\EmailTemplates\Blocks\Types\RichTextBlock;
 use Visualbuilder\EmailTemplates\Blocks\Types\SavedBlock;
 use Visualbuilder\EmailTemplates\Blocks\Types\SocialLinksBlock;
@@ -48,16 +49,17 @@ class EmailBlockRegistry
         DividerBlock::class,
         SavedBlock::class,
         LogoBlock::class,
+        MastheadBlock::class,
         HeroTitleBlock::class,
         SupportBlock::class,
         SocialLinksBlock::class,
     ];
 
     /** @var array<int, string> The "Add block" menu of a theme header or footer, in order. */
-    public const FRAME_TYPES = ['logo', 'image', 'hero_title', 'support', 'rich_text', 'social_links', 'divider', 'saved_block'];
+    public const FRAME_TYPES = ['logo', 'masthead', 'image', 'hero_title', 'support', 'rich_text', 'social_links', 'divider', 'saved_block'];
 
     /** @var array<int, string> Block types offered only in a theme header or footer, never in an email body. */
-    public const FRAME_ONLY_TYPES = ['logo', 'hero_title', 'support', 'social_links'];
+    public const FRAME_ONLY_TYPES = ['logo', 'masthead', 'hero_title', 'support', 'social_links'];
 
     /** @var array<int, string> */
     protected array $registered = [];

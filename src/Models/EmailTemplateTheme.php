@@ -201,6 +201,7 @@ class EmailTemplateTheme extends Model implements HasMedia
             ->withFrame([
                 'logo' => (string) ($data['logo'] ?? ''),
                 'title' => (string) ($data['title'] ?? ''),
+                'subtitle' => (string) ($data['subtitle'] ?? ''),
             ]);
 
         $render = fn (?array $layout): ?string => is_array($layout) && $layout !== []

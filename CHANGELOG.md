@@ -8,6 +8,17 @@ All notable changes to `email-templates` will be documented in this file
 - **Theme editor layout.** The Header and footer block editor takes five sevenths of the theme edit and create pages, where the template preview was. The settings take the other two sevenths. In the two-column layout each column scrolls on its own, so the block editor and the settings stay side by side. The Set Colors and Type and shape sections can be collapsed, like Screenshot. The page is much shorter, so a block can be edited without scrolling past the colour fields.
 - **The theme preview is a slide-over.** A Preview button in the page header opens it. It shows the form as it stands, saved or not, at three sizes: Mobile (375px), Tablet (768px) and Desktop (1280px). The selected size is highlighted, and the slide-over is wide enough to show Desktop without scrolling sideways. The size buttons are centred and stay in view: the preview has a border and the email scrolls inside it. An email wider than the chosen size scrolls sideways inside the frame. The size switch runs in the browser. A colour change no longer shows in a preview on the page while you edit.
 
+## 5.12.0 - 2026-12-09
+
+### Added
+- **The template form shows the theme's header and footer round the block list.** They are drawn as they will appear in the email and follow the theme, title and subtitle chosen in the form. Read-only: a header or footer is still edited on its theme.
+- **Subtitle.** A template has a `subtitle` beside its title (a new nullable column, added by a package migration), with token support. A theme header can show it, so one theme serves every issue of a newsletter: the name as the title, the month as the subtitle.
+- **Masthead block** for theme headers: the logo on the left, the email's title and subtitle on the right.
+
+### Upgrading
+- A host that lists `block_types` in its own config adds `MastheadBlock::class` to offer the block.
+- A host that builds email view data itself passes `subtitle` alongside `title`.
+
 ## 5.11.0 - 2026-12-09
 
 ### Added
