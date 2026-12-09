@@ -115,3 +115,10 @@ it('keeps the button markup of a theme with no button radius', function () {
 
     expect($html)->toContain('border-radius: 4px')->toContain('arcsize="8%"');
 });
+
+it('draws footer links on the footer colour when the block is given that band', function () {
+    $html = app(EmailLayoutRenderer::class)->withTheme(designTheme(['footer_color' => '#EEEEEE']))
+        ->renderBlock('social_links', ['band' => 'footer', 'align' => 'center', 'links' => [['label' => 'Website', 'url' => 'https://example.com']]], null);
+
+    expect($html)->toContain('bgcolor="#0D0B29"')->toContain('color: #EEEEEE;')->not->toContain('bgcolor="#FFFFFF"');
+});

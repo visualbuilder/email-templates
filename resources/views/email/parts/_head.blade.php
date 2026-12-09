@@ -67,6 +67,13 @@
             }
         }
 
+        /* Columns blocks: a stacked column takes the full width on a phone. */
+        @media screen and (max-width: 480px) {
+            .vb-column {
+                max-width: 100% !important;
+            }
+        }
+
         /* ANDROID CENTER FIX */
         div[style*="margin: 16px 0;"] { margin: 0 !important; }
 

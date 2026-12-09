@@ -74,11 +74,6 @@ final class SocialLinksBlock extends AbstractEmailBlock
         return false;
     }
 
-    public function bandable(): bool
-    {
-        return false;
-    }
-
     protected function prepare(array $data, BlockRenderContext $context): array
     {
         $data = parent::prepare($data, $context);
