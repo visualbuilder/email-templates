@@ -7,6 +7,7 @@ use Filament\Actions\RestoreAction;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification as NotificationFacade;
 use Illuminate\Support\Facades\Queue;
 
 use function Pest\Laravel\get;
@@ -493,6 +494,84 @@ it('logs a template that fails to render in a bulk screenshot capture', function
 
     Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message, array $context): bool => $context['email_template_id'] === $template->id);
     Queue::assertNotPushed(CaptureEmailScreenshot::class);
+});
+
+it('reports a template that fails to render in the bulk screenshot notification', function () {
+    $broken = EmailTemplateTheme::factory()->create(['name' => 'Broken']);
+    $template = EmailTemplate::factory()->create([
+        config('filament-email-templates.theme_table_name').'_id' => $broken->id,
+    ]);
+
+    EmailTemplatesPlugin::get()->screenshotCapture(fn (string $html): ?array => null);
+    Queue::fake();
+
+    livewire(ListEmailTemplates::class)
+        ->selectTableRecords([$template->id])
+        ->callAction(TestAction::make('captureScreenshots')->table()->bulk())
+        ->assertNotified(
+            Filament\Notifications\Notification::make()
+                ->title('0 screenshot jobs queued')
+                ->body('Screenshots will appear as they complete. A capture that fails is reported in your notifications. 1 could not be rendered.')
+                ->color('warning')
+                ->icon('heroicon-o-exclamation-triangle')
+        );
+});
+
+it('hands the signed in user to each queued bulk screenshot job', function () {
+    $this->makeTheme();
+    $template = EmailTemplate::factory()->create();
+
+    EmailTemplatesPlugin::get()->screenshotCapture(fn (string $html): ?array => null);
+    Queue::fake();
+
+    livewire(ListEmailTemplates::class)
+        ->selectTableRecords([$template->id])
+        ->callAction(TestAction::make('captureScreenshots')->table()->bulk());
+
+    Queue::assertPushed(CaptureEmailScreenshot::class, fn (CaptureEmailScreenshot $job): bool => $job->notify?->is(auth()->user()) === true);
+});
+
+it('shows a failure notification when the single screenshot capture returns no image', function () {
+    $this->makeTheme();
+    $template = EmailTemplate::factory()->create();
+
+    EmailTemplatesPlugin::get()->screenshotCapture(fn (string $html): ?array => null);
+
+    livewire(ListEmailTemplates::class)
+        ->callAction(TestAction::make('captureScreenshot')->table($template))
+        ->assertNotified('Screenshot capture failed');
+});
+
+it('notifies the admin when a queued screenshot capture returns no image', function () {
+    $this->makeTheme();
+    $template = EmailTemplate::factory()->create(['name' => 'Welcome']);
+    $admin = auth()->user();
+
+    EmailTemplatesPlugin::get()->screenshotCapture(fn (string $html): ?array => null);
+    NotificationFacade::fake();
+
+    (new CaptureEmailScreenshot($template, '<p>x</p>', $admin))->handle();
+
+    NotificationFacade::assertSentTo($admin, Filament\Notifications\DatabaseNotification::class, fn ($notification): bool => $notification->toDatabase($admin)['title'] === 'Screenshot capture failed for Welcome');
+});
+
+it('does not notify anyone when a queued screenshot capture has no user or succeeds', function () {
+    $this->makeTheme();
+    $template = EmailTemplate::factory()->create();
+    $admin = auth()->user();
+
+    NotificationFacade::fake();
+
+    EmailTemplatesPlugin::get()->screenshotCapture(fn (string $html): ?array => null);
+    (new CaptureEmailScreenshot($template, '<p>x</p>'))->handle();
+
+    EmailTemplatesPlugin::get()->screenshotCapture(fn (string $html): ?array => [
+        'image' => base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='),
+        'contentType' => 'image/png',
+    ]);
+    (new CaptureEmailScreenshot($template, '<p>x</p>', $admin))->handle();
+
+    NotificationFacade::assertNothingSent();
 });
 
 it('gives the email preview iframe an accessible title', function () {
