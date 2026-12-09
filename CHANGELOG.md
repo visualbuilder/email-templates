@@ -2,10 +2,15 @@
 
 All notable changes to `email-templates` will be documented in this file
 
-## Unreleased
+## 5.10.4 - 2026-12-09
 
 ### Fixed
 - **A failed screenshot capture is reported.** `CaptureEmailScreenshot` takes an optional user to notify. That user gets one database notification "Screenshot capture failed for <template>" when the capture returns no image, or after the last retry throws. A capture that throws once and then succeeds sends nothing. The bulk Capture Screenshots action passes the current user and adds "N could not be rendered" to its notification, as a warning, when templates fail to render.
+
+## 5.10.3 - 2026-12-09
+
+### Fixed
+- **Block previews in the layout builder shrank to 80px and cut off their content** after any Livewire update of the page: the update put the frame's starting height back without reloading it. The preview now keeps the height of its content, and follows it when the content changes size.
 
 ## 5.10.2 - 2026-12-09
 
