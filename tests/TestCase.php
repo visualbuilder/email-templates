@@ -59,9 +59,11 @@ class TestCase extends Orchestra
         return [
             EmailTemplatesServiceProvider::class,
             BladeCaptureDirectiveServiceProvider::class,
+            // Filament registers its Livewire partials hook while booting, and Livewire fixes its hook
+            // list when it boots. Boot Support first, or the first test in a run gets no action modal.
+            SupportServiceProvider::class,
             LivewireServiceProvider::class,
             FilamentServiceProvider::class,
-            SupportServiceProvider::class,
             SchemasServiceProvider::class,
             FormsServiceProvider::class,
             TablesServiceProvider::class,

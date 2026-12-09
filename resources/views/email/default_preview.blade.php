@@ -53,5 +53,5 @@
     sandbox
     srcdoc="{{ $document }}"
     title="{{ __('Email theme preview') }}"
-    style="display: block; width: 100%; height: 900px; border: 0;"
+    style="display: block; {{ $frameAttributes ?? 'width: 100%; height: 900px;' }} border: 0;"
 ></iframe>

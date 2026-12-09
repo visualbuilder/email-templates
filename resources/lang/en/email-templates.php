@@ -53,6 +53,10 @@ return [
     // Theme Form Field Labels
     'theme-form-fields-labels' => [
         'template-preview'     => 'Template Preview',
+        'preview'              => 'Preview',
+        'preview-mobile'       => 'Mobile',
+        'preview-tablet'       => 'Tablet',
+        'preview-desktop'      => 'Desktop',
         'theme-name'           => 'Name',
         'is-default'           => 'Is Default',
         'set-colors'           => 'Set Colors',

@@ -38,3 +38,11 @@ it('recursively collects blade views and ignores underscore directories', functi
 it('offers only frame views in the template view options', function () {
     expect((new FormHelper)->getTemplateViewOptions())->toBe(['default' => 'default']);
 });
+
+it('hides the theme modal preview view from the template view options', function () {
+    expect(view()->exists('vb-email-templates::email.theme_modal_preview'))->toBeTrue()
+        ->and(view()->exists('vb-email-templates::email.theme_preview_modal'))->toBeFalse()
+        ->and((new FormHelper)->getTemplateViewOptions())
+        ->not->toHaveKey('theme_modal_preview')
+        ->not->toHaveKey('theme_preview_modal');
+});

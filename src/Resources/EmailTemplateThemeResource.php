@@ -20,7 +20,6 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
-use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Tables;
 use Filament\Tables\Columns\Layout\Stack;
@@ -81,22 +80,28 @@ class EmailTemplateThemeResource extends Resource
         return config('filament-email-templates.navigation.templates.position');
     }
 
+    /**
+     * Each column of the theme form scrolls on its own, so the block editor and the settings stay
+     * side by side. The second term of max() is huge below 1024px (the lg breakpoint, where the
+     * columns stack) and negative above it, so the height limit applies only to the two-column layout.
+     */
+    private const COLUMN_SCROLL_STYLE = 'max-height: max(calc(100vh - 20rem), calc((1024px - 100vw) * 9999)); overflow-y: auto;';
+
     public static function form(Schema $schema): Schema
     {
         return $schema
                 ->schema([
-                        Group::make()
+                        Section::make(__('Header and footer'))
                                 ->schema([
-                                        Section::make(__('vb-email-templates::email-templates.theme-form-fields-labels.template-preview'))
-                                                ->schema([
-                                                        View::make('preview')
-                                                                ->view('vb-email-templates::email.default_preview',
-                                                                        ['data' => self::getPreviewData()])
-                                                                ->dehydrated(false),
-                                                ])
-                                                ->columnSpan(['lg' => 2]),
+                                        EmailLayoutBuilder::frame('header_layout', 'Header'),
+                                        Text::make(__('Leave the header empty to use the standard logo and title.'))
+                                                ->key('header_note'),
+                                        EmailLayoutBuilder::frame('footer_layout', 'Footer'),
+                                        Text::make(__('Leave the footer empty to use the standard support details and footer links. Campaign sends add an unsubscribe link below the footer, which cannot be removed.'))
+                                                ->key('footer_note'),
                                 ])
-                                ->columnSpan(['lg' => 2]),
+                                ->extraAttributes(['style' => self::COLUMN_SCROLL_STYLE])
+                                ->columnSpan(['lg' => 5]),
                         Group::make()
                                 ->schema([
                                         Section::make()
@@ -185,7 +190,8 @@ class EmailTemplateThemeResource extends Resource
                                                                 ->label(__('vb-email-templates::email-templates.theme-form-fields-labels.footer-anchor-color'))
                                                                 ->hexColor()
                                                                 ->live(),
-                                                ]),
+                                                ])
+                                                ->collapsible(),
 
                                         // Empty values keep the look from before these settings existed:
                                         // the configured font, bold upright headings in the text colour,
@@ -236,22 +242,14 @@ class EmailTemplateThemeResource extends Resource
                                                                 ->maxValue(ThemeDesign::MAX_BUTTON_RADIUS)
                                                                 ->placeholder('4')
                                                                 ->live(onBlur: true),
-                                                ]),
+                                                ])
+                                                ->collapsible(),
 
                                 ])
-                                ->columnSpan(['lg' => 1]),
+                                ->extraAttributes(['style' => self::COLUMN_SCROLL_STYLE])
+                                ->columnSpan(['lg' => 2]),
 
-                        Section::make(__('Header and footer'))
-                                ->schema([
-                                        EmailLayoutBuilder::frame('header_layout', 'Header'),
-                                        Text::make(__('Leave the header empty to use the standard logo and title.'))
-                                                ->key('header_note'),
-                                        EmailLayoutBuilder::frame('footer_layout', 'Footer'),
-                                        Text::make(__('Leave the footer empty to use the standard support details and footer links. Campaign sends add an unsubscribe link below the footer, which cannot be removed.'))
-                                                ->key('footer_note'),
-                                ])
-                                ->columnSpanFull(),
-                ])->columns(3);
+                ])->columns(7);
     }
 
     public static function getPreviewData()
