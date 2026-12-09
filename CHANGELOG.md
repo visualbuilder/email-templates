@@ -7,6 +7,7 @@ All notable changes to `email-templates` will be documented in this file
 ### Added
 - **Theme type and shape.** The theme form has a "Type and shape" section: text font, heading font, heading weight, style and colour, the corner radius of pictures and panels, and the corner radius of buttons. Fonts are a fixed list of stacks that need no download (`ThemeDesign::FONTS`). The values are stored in the theme's `colours`, so there is no migration, and a theme that sets none renders as before.
 - **Block backgrounds.** Every body block, and the Links block of a header or footer, has a Background select: page, header, button, callout or footer colour. The block is drawn as a full-width band of that colour with readable text, and a button that would match the band swaps its colours. Empty keeps the standard look.
+- **Full width banner.** The Image block has a fourth placement, "Banner across the full width of the window": the picture spans the mail window and scales with it. Outlook desktop draws it at the content width.
 - **Four block types:** Columns (two or three equal columns with picture, label, heading, text and link), Card (a callout panel with a small picture, heading, text and button), Quote, and Dated list (date tiles with a title, detail and link).
 - `ThemeDesign` (in `Layout`) reads these settings; every value it returns is from a fixed list, a hex colour or a number in range, because they are written into style attributes.
 
