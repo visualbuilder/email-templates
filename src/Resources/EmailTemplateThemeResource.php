@@ -20,7 +20,6 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
-use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Tables;
 use Filament\Tables\Columns\Layout\Stack;
@@ -85,16 +84,14 @@ class EmailTemplateThemeResource extends Resource
     {
         return $schema
                 ->schema([
-                        Group::make()
+                        Section::make(__('Header and footer'))
                                 ->schema([
-                                        Section::make(__('vb-email-templates::email-templates.theme-form-fields-labels.template-preview'))
-                                                ->schema([
-                                                        View::make('preview')
-                                                                ->view('vb-email-templates::email.default_preview',
-                                                                        ['data' => self::getPreviewData()])
-                                                                ->dehydrated(false),
-                                                ])
-                                                ->columnSpan(['lg' => 2]),
+                                        EmailLayoutBuilder::frame('header_layout', 'Header'),
+                                        Text::make(__('Leave the header empty to use the standard logo and title.'))
+                                                ->key('header_note'),
+                                        EmailLayoutBuilder::frame('footer_layout', 'Footer'),
+                                        Text::make(__('Leave the footer empty to use the standard support details and footer links. Campaign sends add an unsubscribe link below the footer, which cannot be removed.'))
+                                                ->key('footer_note'),
                                 ])
                                 ->columnSpan(['lg' => 2]),
                         Group::make()
@@ -241,16 +238,6 @@ class EmailTemplateThemeResource extends Resource
                                 ])
                                 ->columnSpan(['lg' => 1]),
 
-                        Section::make(__('Header and footer'))
-                                ->schema([
-                                        EmailLayoutBuilder::frame('header_layout', 'Header'),
-                                        Text::make(__('Leave the header empty to use the standard logo and title.'))
-                                                ->key('header_note'),
-                                        EmailLayoutBuilder::frame('footer_layout', 'Footer'),
-                                        Text::make(__('Leave the footer empty to use the standard support details and footer links. Campaign sends add an unsubscribe link below the footer, which cannot be removed.'))
-                                                ->key('footer_note'),
-                                ])
-                                ->columnSpanFull(),
                 ])->columns(3);
     }
 

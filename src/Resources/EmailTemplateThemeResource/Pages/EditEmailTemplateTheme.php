@@ -15,6 +15,7 @@ class EditEmailTemplateTheme extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            EmailTemplateThemeResource\Actions\PreviewThemeAction::make(),
             EmailTemplateThemeResource\Actions\CloneThemeAction::make(),
             Actions\DeleteAction::make(),
         ];

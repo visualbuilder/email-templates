@@ -327,19 +327,64 @@ it('rejects a social link that is not an http or https address', function () {
     expect($theme->footer_layout)->toBeNull();
 });
 
-it('previews the header blocks on the theme form', function () {
+it('previews the unsaved header blocks in the slide-over', function () {
     $this->makeTheme();
     EmailTemplate::factory()->create();
     $theme = themeFormTheme();
 
     // The preview is a sandboxed iframe: the frame HTML is in its escaped srcdoc, never inline in the page.
     livewire(EditEmailTemplateTheme::class, ['record' => $theme->getRouteKey()])
-        ->assertSeeHtml(e('<!-- LOGO -->'))
         ->set('data.header_layout', themeFormHeader())
-        ->assertSeeHtml('srcdoc=')
-        ->assertSeeHtml(e('<!-- BLOCK: LOGO -->'))
-        ->assertDontSeeHtml('<!-- BLOCK: LOGO -->')
-        ->assertDontSeeHtml(e('<!-- LOGO -->'));
+        ->mountAction('preview')
+        ->assertMountedActionModalSeeHtml(['srcdoc=', e('<!-- BLOCK: LOGO -->')])
+        ->assertMountedActionModalDontSeeHtml(['<!-- BLOCK: LOGO -->', e('<!-- LOGO -->')]);
+});
+
+it('previews an unsaved colour in the slide-over', function () {
+    $this->makeTheme();
+    EmailTemplate::factory()->create();
+    $theme = themeFormTheme();
+
+    // $this inside the modal content is the page, so the unsaved form state is read.
+    livewire(EditEmailTemplateTheme::class, ['record' => $theme->getRouteKey()])
+        ->fillForm(['colours.body_bg_color' => '#123456'])
+        ->mountAction('preview')
+        ->assertMountedActionModalSeeHtml(e('background-color: #123456'));
+});
+
+it('moves the block editor to the left of the theme form and the preview out of it', function () {
+    $this->makeTheme();
+    EmailTemplate::factory()->create();
+    $theme = themeFormTheme();
+
+    $component = livewire(EditEmailTemplateTheme::class, ['record' => $theme->getRouteKey()]);
+    $schema = $component->instance()->getSchema('form');
+    $components = collect($schema->getComponents());
+
+    expect($components->first()->getHeading())->toBe(__('Header and footer'))
+        ->and($components->first()->getColumnSpan('lg'))->toBe(2)
+        ->and(collect($schema->getFlatComponents())->contains(fn ($c) => $c instanceof \Filament\Schemas\Components\View))->toBeFalse();
+});
+
+it('offers the preview on the create page for an empty form', function () {
+    EmailTemplate::factory()->create();
+
+    livewire(CreateEmailTemplateTheme::class)
+        ->assertActionExists('preview')
+        ->mountAction('preview')
+        ->assertMountedActionModalSeeHtml('srcdoc=');
+});
+
+it('offers four preview sizes in the slide-over and no submit button', function () {
+    $this->makeTheme();
+    EmailTemplate::factory()->create();
+    $theme = themeFormTheme();
+
+    livewire(EditEmailTemplateTheme::class, ['record' => $theme->getRouteKey()])
+        ->assertActionExists('preview', fn ($action): bool => $action->getModalSubmitAction() === null)
+        ->mountAction('preview')
+        ->assertMountedActionModalSee(['Mobile', 'Tablet', 'Laptop', 'Custom'])
+        ->assertMountedActionModalSeeHtml('aria-pressed');
 });
 
 it('keeps rich text of the theme preview out of the admin page', function () {
@@ -351,8 +396,9 @@ it('keeps rich text of the theme preview out of the admin page', function () {
         ->set('data.footer_layout', [
             'f1' => ['type' => 'rich_text', 'data' => ['content' => '<p>Footer</p><script>alert(1)</script>']],
         ])
-        ->assertSeeHtml(e('<script>alert(1)</script>'))
-        ->assertDontSeeHtml('<script>alert(1)</script>');
+        ->mountAction('preview')
+        ->assertMountedActionModalSeeHtml(e('<script>alert(1)</script>'))
+        ->assertMountedActionModalDontSeeHtml('<script>alert(1)</script>');
 });
 
 it('captures a theme screenshot with the theme frame', function () {
