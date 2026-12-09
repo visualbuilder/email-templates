@@ -2,6 +2,11 @@
 
 All notable changes to `email-templates` will be documented in this file
 
+## 5.13.1 - 2026-12-09
+
+### Changed
+- **Readme brought up to date.** It now covers the block types added since 5.7 (Columns, Card, Quote, Dated list, Masthead), block backgrounds, the title and subtitle, theme type and shape, footer colours, the theme preview and Clone, the theme picker and `TokenRegistry::scopeMenuUsing()`. New screenshots of the template editor, the theme editor and the Insert token menu, and a picture of four themes. No code change.
+
 ## 5.13.0 - 2026-12-09
 
 ### Added
