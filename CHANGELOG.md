@@ -2,6 +2,11 @@
 
 All notable changes to `email-templates` will be documented in this file
 
+## 5.10.2 - 2026-12-09
+
+### Fixed
+- Same code as 5.10.1. The 5.10.1 tag was first published on the wrong commit (the 5.10.0 code, without the preview fix) and package indexes may still serve that. Require `^5.10.2` to be sure of the fix.
+
 ## 5.10.1 - 2026-12-09
 
 ### Fixed
