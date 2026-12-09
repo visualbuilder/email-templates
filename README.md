@@ -38,17 +38,31 @@
 - Templates can be saved with different locales for multi-lingual capability.
 - A generic method for quickly creating mail classes to speed up adding new templates and faster automation
   possiblities.
-- Theme editor - Set your own colours and apply to specific templates.
+- Theme editor - Set your own colours, fonts and corner shapes, and apply a theme to specific templates.
+- Block editor - Build an email body from blocks (hero, columns, cards, quotes, dated lists, buttons, images) in place
+  of one rich text field, with a preview of each block as it will look in the email.
+- Theme header and footer - A theme can own the frame round every email that uses it: logo or masthead, banner image,
+  links and legal text.
+- Insert token menu - Authors pick tokens from a menu or type `##` to search, so no token name has to be remembered.
+- Previews at mobile, tablet and desktop widths, and optional screenshots of each theme and template.
 
 We use the standard Laravel mail sending capability, the package simply allows content editing and faster adding of new
 template Classes
 
+### Themes and blocks
+
+One set of blocks, four themes. Each email below is built in the block editor; the header, footer, colours, fonts and
+corner shapes come from its theme.
+
+![Four emails built from blocks, each in a different theme](https://raw.githubusercontent.com/visualbuilder/email-templates/5.x/media/ThemeShowcase.png)
+
 ### Theme Editor
 ![Email Preview](https://raw.githubusercontent.com/visualbuilder/email-templates/5.x/media/ThemeEditor.jpg)
 
-### HTML Email Template Editor
+### Email Template Editor
 
-Edit email content in the admin and use tokens to inject model or config content.
+Edit email content in the admin. Build the body from blocks, each shown as it will look in the email, inside the
+header and footer of the chosen theme. Use tokens to inject model or config content.
 
 ![Email Preview](https://raw.githubusercontent.com/visualbuilder/email-templates/5.x/media/EmailEditor.png)
 
@@ -57,7 +71,7 @@ Edit email content in the admin and use tokens to inject model or config content
 
 | Package Version | Filament | Laravel | PHP |
 |-----------------|----------|---------|-----|
-| 5.x | 5.x | 11.x, 12.x | 8.2+ |
+| 5.x | 5.x | 11.x, 12.x, 13.x | 8.2+ |
 | 4.x | 4.x | 10.x, 11.x | 8.2+ |
 | 3.x | 3.x | 10.x, 11.x | 8.1+ |
 
@@ -299,6 +313,8 @@ and insert without leaving the keyboard. Inserted tokens render as non-editable 
 chips so they can't be mistyped or half-deleted; the badge wrapper is stripped
 automatically at send time.
 
+![Insert token menu](https://raw.githubusercontent.com/visualbuilder/email-templates/5.x/media/TokenMenu.png)
+
 The catalogue is powered by the `TokenRegistry` singleton and built from:
 
 - `recipients` and `preview_models` config (attributes derived from each model's
@@ -320,6 +336,20 @@ app(TokenRegistry::class)
     ->registerConfigKeys(['mail.from.address'])
     ->registerToken('##unsubscribeUrl##', 'Unsubscribe link', 'Campaign');
 ```
+
+By default every editor offers every group. To offer a template only the tokens its sender fills, give the registry a
+callback. It receives the form's state, its record and the page, and returns the group labels to offer (`only`), the
+group labels to list first (`first`), or `null` to offer every group:
+
+```php
+app(TokenRegistry::class)->scopeMenuUsing(function (array $state, ?Model $record, mixed $page): ?array {
+    return ($state['key'] ?? null) === 'order-confirmation'
+        ? ['only' => ['Sales Order', 'User', 'Config'], 'first' => ['Sales Order']]
+        : null;
+});
+```
+
+Labels the registry does not know are ignored. Passing `null` as the callback removes the scope.
 
 After upgrading, publish the editor plugin asset:
 
@@ -620,14 +650,23 @@ explicit background colours, so it holds up in Outlook and Gmail. The package sh
 | `rich_text` | Text | rich text |
 | `hero` | Hero | image + alt, heading, text, optional button |
 | `two_column` | Two columns | image + alt and rich text per column; columns stack on narrow screens |
+| `columns` | Columns | two or three equal columns, each with picture, label, heading, text and link |
 | `button` | Button | label, link, alignment (bulletproof button with VML for Outlook) |
-| `image` | Image | image, alt text, optional link |
+| `image` | Image | image, alt text, optional link, placement (in the content area, banner across the content column, banner overlapping the header band, or banner across the full width of the window) |
+| `card` | Card | a callout panel with a small picture, heading, text and button |
+| `pull_quote` | Quote | quote, who said it, their role or organisation |
+| `event_list` | Dated list | date tiles, each with a title, detail and link |
 | `divider` | Divider / spacer | small, medium or large spacing, optional line |
 | `saved_block` | Saved block | a block from the block library |
-| `logo` | Logo | position (left, centre, right); theme header and footer only |
+| `logo` | Logo | position (left, centre, right), optional image of its own, width, alt text and link; theme header and footer only |
+| `masthead` | Masthead | the logo on the left, the email's title and subtitle on the right; theme header and footer only |
 | `hero_title` | Email title | no fields, shows the template title; theme header and footer only |
 | `support` | Support details | no fields, shows the support part; theme header and footer only |
 | `social_links` | Social links | label and `http(s)://` address per link, position; theme header and footer only |
+
+Every body block, and the Social links block of a header or footer, has a **Background** select: page, header, button,
+callout or footer colour. The block is drawn as a full-width band of that colour with readable text. Empty keeps the
+standard look. A custom block opts out by returning `false` from `bandable()`.
 
 Links accept an `http(s)://` URL or a single token such as `##tokenUrl##`. Tokens are replaced in text, headings,
 button labels and links when the email is sent. Builder previews and the template preview use the same renderer as the
@@ -637,8 +676,8 @@ send, so they match the email (Builder previews show tokens unreplaced).
 
 A theme can own the frame around every email that uses it. The theme form has two block lists, **Header** and
 **Footer** (`header_layout` and `footer_layout`, nullable JSON columns on the themes table, same shape as a template
-`layout`). They offer the frame block types in `EmailBlockRegistry::FRAME_TYPES`: Logo, Email title, Support details,
-Text (with tokens), Social links, Divider / spacer and Saved block.
+`layout`). They offer the frame block types in `EmailBlockRegistry::FRAME_TYPES`: Logo, Masthead, Image, Email title,
+Support details, Text (with tokens), Social links, Divider / spacer and Saved block.
 
 - An empty list uses the standard part for that half: the logo header and hero title, or the support block and footer.
   A theme with both lists empty renders exactly as before, through the `default` and `layout` views.
@@ -650,8 +689,38 @@ Text (with tokens), Social links, Divider / spacer and Saved block.
   frame a developer supplies as a Blade view (for example a plain letter style).
 - The theme preview and the theme screenshot capture show the theme's header and footer.
 
-Logo, Email title, Support details and Social links are offered only in a theme header or footer, never in an email
-body or a saved block.
+Logo, Masthead, Email title, Support details and Social links are offered only in a theme header or footer, never in
+an email body or a saved block.
+
+A template has a **Title** and a **Subtitle** (both take tokens). A Masthead shows both beside the logo, so one theme
+serves every issue of a newsletter: the name as the title, the month as the subtitle. The template form shows the
+Title, Subtitle and logo fields only when the chosen theme uses them (`EmailTemplateTheme::showsEmailField()`); a hidden
+field keeps its saved value.
+
+The template form draws the theme's header and footer round the block list, as they will appear in the email, and
+follows the theme, title and subtitle chosen in the form. They are read-only there: a header or footer is edited on
+its theme.
+
+#### Theme design
+
+Beside its colours, the theme form has:
+
+- **Type and shape**: text font, heading font, heading weight, style and colour, the corner radius of pictures and
+  panels, and the corner radius of buttons. Fonts are a fixed list of stacks that need no download
+  (`ThemeDesign::FONTS`).
+- **Footer Text Color** and **Footer Link Color** (`footer_color`, `footer_anchor_color`) for text and links on the
+  footer background. Both are optional.
+- A **Preview** button in the page header. It opens a slide-over showing the form as it stands, saved or not, at
+  Mobile (375px), Tablet (768px) and Desktop (1280px).
+- A **Clone** action, on the themes table and the theme edit page, which copies the theme under a new name. The copy
+  is never the default.
+
+All of these are stored in the theme's `colours` JSON, so they need no migration, and a theme that sets none renders as
+before. Colours must be hex values.
+
+The theme select on the template form shows a small picture of each theme beside its name: the theme's screenshot when
+it has one, otherwise a sketch in the theme's colours. `EmailTemplateTheme::pickerLabel()` returns that row for use in
+your own selects.
 
 Upgrading an existing installation: add nullable JSON `header_layout` and `footer_layout` columns to the themes table
 (stub: `database/migrations/add_frame_layouts_to_email_templates_themes_table.php.stub`). If you published the config
@@ -665,8 +734,15 @@ its defaults, so without them the header and footer menus offer only Text, Divid
     \Visualbuilder\EmailTemplates\Blocks\Types\HeroTitleBlock::class,
     \Visualbuilder\EmailTemplates\Blocks\Types\SupportBlock::class,
     \Visualbuilder\EmailTemplates\Blocks\Types\SocialLinksBlock::class,
+    \Visualbuilder\EmailTemplates\Blocks\Types\MastheadBlock::class,   // 5.13
+    \Visualbuilder\EmailTemplates\Blocks\Types\ColumnsBlock::class,    // 5.10
+    \Visualbuilder\EmailTemplates\Blocks\Types\CardBlock::class,       // 5.10
+    \Visualbuilder\EmailTemplates\Blocks\Types\PullQuoteBlock::class,  // 5.10
+    \Visualbuilder\EmailTemplates\Blocks\Types\EventListBlock::class,  // 5.10
 ],
 ```
+
+The Subtitle needs a nullable `subtitle` column on the templates table, added by a package migration in 5.13.
 
 Register a policy for `Visualbuilder\EmailTemplates\Models\EmailTemplateTheme` in your application: the theme form
 edits content shown in every email.
