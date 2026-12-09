@@ -81,7 +81,7 @@ it('offers every type except the frame-only ones in an email body', function () 
 
 it('offers the frame types in frame menu order', function () {
     expect(array_keys(app(EmailBlockRegistry::class)->frame()))->toBe(EmailBlockRegistry::FRAME_TYPES)
-        ->and(EmailBlockRegistry::FRAME_TYPES)->toBe(['logo', 'hero_title', 'support', 'rich_text', 'social_links', 'divider', 'saved_block']);
+        ->and(EmailBlockRegistry::FRAME_TYPES)->toBe(['logo', 'image', 'hero_title', 'support', 'rich_text', 'social_links', 'divider', 'saved_block']);
 });
 
 it('leaves a frame type out of the frame menu when the host config does not list it', function () {

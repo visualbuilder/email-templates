@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Support\Facades\Storage;
 use Visualbuilder\EmailTemplates\Layout\EmailLayoutRenderer;
 use Visualbuilder\EmailTemplates\Models\EmailBlock;
 use Visualbuilder\EmailTemplates\Models\EmailTemplate;
@@ -204,6 +205,67 @@ it('shows the configured logo when a logo block has no frame', function () {
 
     expect(app(EmailLayoutRenderer::class)->renderBlock('logo', ['align' => 'center'], null))
         ->toContain('src="'.asset('media/email-templates/logo.png').'"');
+});
+
+it('keeps the standard logo markup for a logo block without an image or a width', function () {
+    config(['filament-email-templates.logo_width' => '400', 'filament-email-templates.logo_height' => '83']);
+    $renderer = app(EmailLayoutRenderer::class)->withFrame(['logo' => 'https://example.com/logo.png', 'title' => '']);
+
+    expect($renderer->renderBlock('logo', ['align' => 'center'], null))
+        ->toContain('<img alt="'.config('app.name').'" src="https://example.com/logo.png" width="400" height="83" style="display: block; margin: 0 auto; width: 400px; max-width: 400px;" border="0">')
+        ->not->toContain('<a ');
+});
+
+it('draws an uploaded logo at the chosen width with its own height, alt text and link', function () {
+    config(['filament-email-templates.block_images_disk' => 'public', 'filament-email-templates.content_width' => '650']);
+    $renderer = app(EmailLayoutRenderer::class)->withFrame(['logo' => 'https://example.com/template-logo.png', 'title' => '']);
+
+    $html = $renderer->renderBlock('logo', [
+        'align' => 'left',
+        'image' => 'media/email-templates/blocks/brand.png',
+        'width' => 180,
+        'alt' => 'Example Ltd',
+        'link_url' => 'https://example.com/',
+    ], null);
+
+    expect($html)
+        ->toContain('src="'.Storage::disk('public')->url('media/email-templates/blocks/brand.png').'"')
+        ->toContain('alt="Example Ltd"')
+        ->toContain('width="180"')
+        ->toContain('width: 180px; max-width: 100%; height: auto;')
+        ->toContain('<a href="https://example.com/" target="_blank"')
+        ->not->toContain('height="')
+        ->not->toContain('template-logo.png');
+});
+
+it('keeps a logo width inside the content column and drops a link that is not a web address', function () {
+    config(['filament-email-templates.content_width' => '650']);
+    $renderer = app(EmailLayoutRenderer::class)->withFrame(['logo' => 'https://example.com/logo.png', 'title' => '']);
+
+    expect($renderer->renderBlock('logo', ['align' => 'center', 'width' => 5000, 'link_url' => 'javascript:alert(1)'], null))
+        ->toContain('width="650"')
+        ->not->toContain('javascript')
+        ->and($renderer->renderBlock('logo', ['align' => 'center', 'width' => '"><script>'], null))
+        ->not->toContain('script');
+});
+
+it('draws a banner image edge to edge on the header colour, and an overlapping one over a split band', function () {
+    config(['filament-email-templates.block_images_disk' => 'public', 'filament-email-templates.content_width' => '650']);
+    $renderer = app(EmailLayoutRenderer::class)->withTheme(['header_bg_color' => '#111111', 'body_bg_color' => '#EEEEEE', 'content_bg_color' => '#FFFFFF']);
+    $image = ['image' => 'media/email-templates/blocks/banner.png', 'alt' => 'Banner'];
+
+    $content = $renderer->renderBlock('image', $image, null);
+    $banner = $renderer->renderBlock('image', [...$image, 'placement' => 'banner'], null);
+    $overlap = $renderer->renderBlock('image', [...$image, 'placement' => 'overlap', 'band_ends_at' => '64.15'], null);
+    $unsafe = $renderer->renderBlock('image', [...$image, 'placement' => 'overlap', 'band_ends_at' => '50%);}</style><script>'], null);
+
+    expect($content)->toContain('width="590"')->not->toContain('#111111')
+        ->and($banner)->toContain('<td bgcolor="#111111" align="center" style="background-color: #111111;">')
+        ->toContain('width="650"')
+        ->not->toContain('linear-gradient')
+        ->and($overlap)->toContain('linear-gradient(to bottom, #111111 0%, #111111 64.15%, #EEEEEE 64.15%, #EEEEEE 100%)')
+        ->and($unsafe)->toContain('#111111 50%, #EEEEEE 50%')
+        ->not->toContain('script');
 });
 
 it('shows a stand-in title in a preview and nothing in a send without a title', function () {

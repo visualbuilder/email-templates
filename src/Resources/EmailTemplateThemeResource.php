@@ -170,6 +170,18 @@ class EmailTemplateThemeResource extends Resource
                                                                 ->label(__('vb-email-templates::email-templates.theme-form-fields-labels.anchor-color'))
                                                                 ->hexColor()
                                                                 ->live(),
+
+                                                        // Text and links that sit on the footer background. Empty keeps the
+                                                        // body and anchor colours, as before these settings existed.
+                                                        ColorPicker::make('colours.footer_color')
+                                                                ->label(__('vb-email-templates::email-templates.theme-form-fields-labels.footer-color'))
+                                                                ->hexColor()
+                                                                ->live(),
+
+                                                        ColorPicker::make('colours.footer_anchor_color')
+                                                                ->label(__('vb-email-templates::email-templates.theme-form-fields-labels.footer-anchor-color'))
+                                                                ->hexColor()
+                                                                ->live(),
                                                 ]),
 
                                 ])

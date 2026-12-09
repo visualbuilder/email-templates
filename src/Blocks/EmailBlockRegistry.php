@@ -46,7 +46,7 @@ class EmailBlockRegistry
     ];
 
     /** @var array<int, string> The "Add block" menu of a theme header or footer, in order. */
-    public const FRAME_TYPES = ['logo', 'hero_title', 'support', 'rich_text', 'social_links', 'divider', 'saved_block'];
+    public const FRAME_TYPES = ['logo', 'image', 'hero_title', 'support', 'rich_text', 'social_links', 'divider', 'saved_block'];
 
     /** @var array<int, string> Block types offered only in a theme header or footer, never in an email body. */
     public const FRAME_ONLY_TYPES = ['logo', 'hero_title', 'support', 'social_links'];
