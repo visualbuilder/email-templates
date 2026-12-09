@@ -117,6 +117,33 @@ it('saves the footer text and link colours and rejects a value that is not a hex
         ->toMatchArray(['footer_color' => '#EEEEEE', 'footer_anchor_color' => '#FFFFFF']);
 });
 
+it('saves the type and shape settings and rejects a radius out of range', function () {
+    EmailTemplate::factory()->create();
+    $theme = EmailTemplateTheme::factory()->create();
+
+    livewire(EditEmailTemplateTheme::class, ['record' => $theme->getRouteKey()])
+        ->fillForm(['colours.radius' => 500])
+        ->call('save')
+        ->assertHasFormErrors(['colours.radius'])
+        ->fillForm([
+            'colours.font_family' => 'trebuchet',
+            'colours.heading_style' => 'italic',
+            'colours.heading_color' => '#5B34FF',
+            'colours.radius' => 16,
+            'colours.button_radius' => 25,
+        ])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($theme->refresh()->colours)->toMatchArray([
+        'font_family' => 'trebuchet',
+        'heading_style' => 'italic',
+        'heading_color' => '#5B34FF',
+    ])
+        ->and((int) $theme->colours['radius'])->toBe(16)
+        ->and((int) $theme->colours['button_radius'])->toBe(25);
+});
+
 // edit tests
 it('can access email template theme edit page', function () {
     EmailTemplate::factory()->create();

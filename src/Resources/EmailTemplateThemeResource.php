@@ -8,6 +8,8 @@ use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\ColorPicker;
+use Visualbuilder\EmailTemplates\Layout\ThemeDesign;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -182,6 +184,57 @@ class EmailTemplateThemeResource extends Resource
                                                                 ->label(__('vb-email-templates::email-templates.theme-form-fields-labels.footer-anchor-color'))
                                                                 ->hexColor()
                                                                 ->live(),
+                                                ]),
+
+                                        // Empty values keep the look from before these settings existed:
+                                        // the configured font, bold upright headings in the text colour,
+                                        // square pictures and 4px buttons.
+                                        Section::make(__('Type and shape'))
+                                                ->schema([
+                                                        Select::make('colours.font_family')
+                                                                ->label(__('Text font'))
+                                                                ->options(ThemeDesign::fontOptions())
+                                                                ->placeholder(__('Standard'))
+                                                                ->live(),
+
+                                                        Select::make('colours.heading_font_family')
+                                                                ->label(__('Heading font'))
+                                                                ->options(ThemeDesign::fontOptions())
+                                                                ->placeholder(__('Same as text'))
+                                                                ->live(),
+
+                                                        Select::make('colours.heading_weight')
+                                                                ->label(__('Heading weight'))
+                                                                ->options(['700' => __('Bold'), '400' => __('Regular')])
+                                                                ->placeholder(__('Bold'))
+                                                                ->live(),
+
+                                                        Select::make('colours.heading_style')
+                                                                ->label(__('Heading style'))
+                                                                ->options(['normal' => __('Upright'), 'italic' => __('Italic')])
+                                                                ->placeholder(__('Upright'))
+                                                                ->live(),
+
+                                                        ColorPicker::make('colours.heading_color')
+                                                                ->label(__('Heading color'))
+                                                                ->hexColor()
+                                                                ->live(),
+
+                                                        TextInput::make('colours.radius')
+                                                                ->label(__('Corner radius of pictures and panels (px)'))
+                                                                ->integer()
+                                                                ->minValue(0)
+                                                                ->maxValue(ThemeDesign::MAX_RADIUS)
+                                                                ->placeholder('0')
+                                                                ->live(onBlur: true),
+
+                                                        TextInput::make('colours.button_radius')
+                                                                ->label(__('Corner radius of buttons (px)'))
+                                                                ->integer()
+                                                                ->minValue(0)
+                                                                ->maxValue(ThemeDesign::MAX_BUTTON_RADIUS)
+                                                                ->placeholder('4')
+                                                                ->live(onBlur: true),
                                                 ]),
 
                                 ])

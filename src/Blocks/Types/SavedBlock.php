@@ -55,6 +55,11 @@ final class SavedBlock extends AbstractEmailBlock
         return false;
     }
 
+    public function bandable(): bool
+    {
+        return false;
+    }
+
     public function view(BlockRenderMode $mode): ?string
     {
         return null;

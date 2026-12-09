@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Visualbuilder\EmailTemplates\Resources\Schemas;
 
+use Filament\Forms\Components\Select;
+use Visualbuilder\EmailTemplates\Blocks\AbstractEmailBlock;
+use Visualbuilder\EmailTemplates\Layout\ThemeDesign;
 use Filament\Forms\Components\Builder;
 use Illuminate\Support\Str;
 use Visualbuilder\EmailTemplates\Blocks\Contracts\EmailBlockDefinition;
@@ -33,6 +36,29 @@ class EmailLayoutBuilder
     }
 
     /**
+     * The block's own fields, followed by the Background select for a block that can sit on a
+     * band of a theme colour. Empty is the standard look: the content colour on the page colour.
+     *
+     * @return array<int, \Filament\Schemas\Components\Component>
+     */
+    protected static function withBackground(EmailBlockDefinition $definition): array
+    {
+        $schema = $definition->schema();
+
+        if (! $definition instanceof AbstractEmailBlock || ! $definition->bandable()) {
+            return $schema;
+        }
+
+        return [
+            ...$schema,
+            Select::make('band')
+                ->label('Background')
+                ->options(ThemeDesign::BANDS)
+                ->placeholder('Standard'),
+        ];
+    }
+
+    /**
      * @param  array<string, EmailBlockDefinition>  $definitions
      */
     protected static function builder(string $name, string $label, array $definitions): Builder
@@ -51,7 +77,7 @@ class EmailLayoutBuilder
                         : $definition->label())
                     ->icon($definition->icon())
                     ->preview('vb-email-templates::forms.block-preview')
-                    ->schema($definition->schema()),
+                    ->schema(static::withBackground($definition)),
             )->values()->all())
             ->columnSpanFull();
     }
