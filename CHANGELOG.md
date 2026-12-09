@@ -2,6 +2,11 @@
 
 All notable changes to `email-templates` will be documented in this file
 
+## 5.10.1 - 2026-12-09
+
+### Fixed
+- **Template preview showed `{{button ...}}` as text.** The token helper only draws a button when the models hold the template, which a send passes and the preview did not. The preview now passes it, so the Preview action and the editor's preview pane show the button, in the colours of the theme being previewed. A link token that only exists at send time still needs a value in the `preview_data` config.
+
 ## 5.10.0 - 2026-12-09
 
 ### Added

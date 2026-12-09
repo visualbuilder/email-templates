@@ -398,6 +398,11 @@ class EmailTemplate extends Model implements HasMedia
         $theme ??= $this->theme;
         $models = self::createEmailPreviewData();
 
+        // A send passes the template in the models, and the token helper only turns a
+        // {{button ...}} shortcode into a button when it is there. Without it a preview showed
+        // the raw shortcode. The button takes its colours from the theme being previewed.
+        $models->emailTemplate = $theme->is($this->theme) ? $this : (clone $this)->setRelation('theme', $theme);
+
         $previewOverrides = config('filament-email-templates.preview_data', []);
 
         $applyOverrides = function (string $content) use ($previewOverrides): string {
