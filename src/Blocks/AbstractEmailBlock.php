@@ -12,6 +12,7 @@ use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Visualbuilder\EmailTemplates\Blocks\Contracts\EmailBlockDefinition;
 use Visualbuilder\EmailTemplates\Enums\BlockRenderMode;
 use Visualbuilder\EmailTemplates\Facades\TokenHelper;
+use Visualbuilder\EmailTemplates\Layout\ThemeDesign;
 use Visualbuilder\EmailTemplates\TokenRegistry;
 use Visualbuilder\FilamentTinyEditor\TinyEditor;
 
@@ -89,12 +90,34 @@ abstract class AbstractEmailBlock implements EmailBlockDefinition
         return true;
     }
 
+    /**
+     * Whether the editor offers a Background for this block and the block is drawn on it
+     * (ThemeDesign::onBand()). Blocks that draw their own band return false.
+     */
+    public function bandable(): bool
+    {
+        return true;
+    }
+
     public function render(array $data, BlockRenderContext $context): string
     {
         $view = $this->view($context->mode);
 
         if ($view === null) {
             return '';
+        }
+
+        // A block on a band is prepared and drawn with the band's colours, so anything prepare()
+        // works out from the theme (a divider's line colour) matches the background it sits on.
+        if ($this->bandable()) {
+            $context = new BlockRenderContext(
+                $context->renderer,
+                ThemeDesign::onBand($context->theme, $data['band'] ?? null),
+                $context->models,
+                $context->mode,
+                $context->depth,
+                $context->frame,
+            );
         }
 
         return view($view, [
@@ -123,6 +146,45 @@ abstract class AbstractEmailBlock implements EmailBlockDefinition
         }
 
         return $data;
+    }
+
+    /**
+     * The value with tokens replaced, for a send; unchanged in a Builder preview or when it is not text.
+     */
+    protected static function withTokens(mixed $value, BlockRenderContext $context): mixed
+    {
+        return is_string($value) && $context->models !== null ? TokenHelper::replace($value, $context->models) : $value;
+    }
+
+    /**
+     * The address when it is an http(s) link after token replacement (or, in a preview, a single
+     * token), else null. Stored data is not trusted: nothing else is written into an href.
+     */
+    protected static function webLink(mixed $value, BlockRenderContext $context): ?string
+    {
+        // A Builder preview has no models, so a token link stays a token: keep it, or the link
+        // would vanish from the preview. A send replaces it first and then must be http(s).
+        if ($context->models === null) {
+            return is_string($value) && preg_match(self::URL_PATTERN, $value) === 1 ? $value : null;
+        }
+
+        $value = static::withTokens($value, $context);
+
+        return is_string($value) && preg_match('/^https?:\/\/\S+$/i', $value) === 1 ? $value : null;
+    }
+
+    /**
+     * The items of a repeater field as a list of arrays, whatever is stored.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    protected static function items(mixed $value, int $max): array
+    {
+        return collect(is_array($value) ? $value : [])
+            ->filter(fn (mixed $item): bool => is_array($item))
+            ->take($max)
+            ->values()
+            ->all();
     }
 
     /**

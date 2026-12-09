@@ -117,6 +117,71 @@ it('saves the footer text and link colours and rejects a value that is not a hex
         ->toMatchArray(['footer_color' => '#EEEEEE', 'footer_anchor_color' => '#FFFFFF']);
 });
 
+it('saves the type and shape settings and rejects a radius out of range', function () {
+    EmailTemplate::factory()->create();
+    $theme = EmailTemplateTheme::factory()->create();
+
+    livewire(EditEmailTemplateTheme::class, ['record' => $theme->getRouteKey()])
+        ->fillForm(['colours.radius' => 500])
+        ->call('save')
+        ->assertHasFormErrors(['colours.radius'])
+        ->fillForm([
+            'colours.font_family' => 'trebuchet',
+            'colours.heading_style' => 'italic',
+            'colours.heading_color' => '#5B34FF',
+            'colours.radius' => 16,
+            'colours.button_radius' => 25,
+        ])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($theme->refresh()->colours)->toMatchArray([
+        'font_family' => 'trebuchet',
+        'heading_style' => 'italic',
+        'heading_color' => '#5B34FF',
+    ])
+        ->and((int) $theme->colours['radius'])->toBe(16)
+        ->and((int) $theme->colours['button_radius'])->toBe(25);
+});
+
+it('clones a theme from the table row under a new name, never as the default', function () {
+    EmailTemplate::factory()->create();
+    $theme = EmailTemplateTheme::factory()->create([
+        'name' => 'Brand',
+        'is_default' => true,
+        'colours' => ['header_bg_color' => '#5B34FF', 'radius' => 16],
+        'header_layout' => [['type' => 'logo', 'data' => ['align' => 'left']]],
+    ]);
+
+    livewire(ListEmailTemplateThemes::class)
+        ->mountTableAction('clone', $theme)
+        ->assertSet('mountedActions.0.data.name', 'Brand (copy)')
+        ->fillForm(['name' => 'Brand for events'])
+        ->callMountedTableAction()
+        ->assertHasNoFormErrors()
+        ->assertNotified('Theme cloned');
+
+    $copy = EmailTemplateTheme::query()->where('name', 'Brand for events')->firstOrFail();
+
+    expect($copy->colours)->toEqual($theme->colours)
+        ->and($copy->header_layout)->toEqual($theme->header_layout)
+        ->and((bool) $copy->is_default)->toBeFalse()
+        ->and($theme->fresh()->name)->toBe('Brand')
+        ->and((bool) $theme->fresh()->is_default)->toBeTrue();
+});
+
+it('clones a theme from the edit page and opens the copy', function () {
+    EmailTemplate::factory()->create();
+    $theme = EmailTemplateTheme::factory()->create(['name' => 'Letter']);
+
+    livewire(EditEmailTemplateTheme::class, ['record' => $theme->getRouteKey()])
+        ->callAction('clone', ['name' => 'Letter two'])
+        ->assertHasNoFormErrors()
+        ->assertRedirect(EmailTemplateThemeResource::getUrl('edit', [
+            'record' => EmailTemplateTheme::query()->where('name', 'Letter two')->firstOrFail(),
+        ]));
+});
+
 // edit tests
 it('can access email template theme edit page', function () {
     EmailTemplate::factory()->create();

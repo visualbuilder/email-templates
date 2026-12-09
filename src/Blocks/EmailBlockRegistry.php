@@ -7,6 +7,10 @@ namespace Visualbuilder\EmailTemplates\Blocks;
 use InvalidArgumentException;
 use Visualbuilder\EmailTemplates\Blocks\Contracts\EmailBlockDefinition;
 use Visualbuilder\EmailTemplates\Blocks\Types\ButtonBlock;
+use Visualbuilder\EmailTemplates\Blocks\Types\EventListBlock;
+use Visualbuilder\EmailTemplates\Blocks\Types\PullQuoteBlock;
+use Visualbuilder\EmailTemplates\Blocks\Types\CardBlock;
+use Visualbuilder\EmailTemplates\Blocks\Types\ColumnsBlock;
 use Visualbuilder\EmailTemplates\Blocks\Types\DividerBlock;
 use Visualbuilder\EmailTemplates\Blocks\Types\HeroBlock;
 use Visualbuilder\EmailTemplates\Blocks\Types\HeroTitleBlock;
@@ -35,8 +39,12 @@ class EmailBlockRegistry
         RichTextBlock::class,
         HeroBlock::class,
         TwoColumnBlock::class,
+        ColumnsBlock::class,
         ButtonBlock::class,
         ImageBlock::class,
+        CardBlock::class,
+        PullQuoteBlock::class,
+        EventListBlock::class,
         DividerBlock::class,
         SavedBlock::class,
         LogoBlock::class,

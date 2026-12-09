@@ -345,3 +345,15 @@ it('shows the template preheader in the template preview', function () {
     expect(base64_decode($template->getBase64EmailPreviewData()))
         ->toMatch('/<!-- HIDDEN PREHEADER TEXT -->\s*<div[^>]*>\s*Read me first\s*<\/div>/');
 });
+
+it('draws a full width banner with no width limit outside Outlook', function () {
+    config(['filament-email-templates.content_width' => 600]);
+    $renderer = app(EmailLayoutRenderer::class)->withTheme(['header_bg_color' => '#111111']);
+
+    $full = $renderer->renderBlock('image', ['image' => 'media/email-templates/blocks/banner.png', 'placement' => 'full'], null);
+
+    expect($full)->toContain('<td bgcolor="#111111"')
+        ->toContain('width="600" style="display: block; width: 100%;  height: auto;"')
+        ->not->toContain('max-width: 600px')
+        ->and(substr_count($full, '<table'))->toBe(substr_count($full, '</table>'));
+});

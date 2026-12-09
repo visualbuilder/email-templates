@@ -2,6 +2,28 @@
 
 All notable changes to `email-templates` will be documented in this file
 
+## 5.10.0 - 2026-12-09
+
+### Added
+- **Theme type and shape.** The theme form has a "Type and shape" section: text font, heading font, heading weight, style and colour, the corner radius of pictures and panels, and the corner radius of buttons. Fonts are a fixed list of stacks that need no download (`ThemeDesign::FONTS`). The values are stored in the theme's `colours`, so there is no migration, and a theme that sets none renders as before.
+- **Block backgrounds.** Every body block, and the Links block of a header or footer, has a Background select: page, header, button, callout or footer colour. The block is drawn as a full-width band of that colour with readable text, and a button that would match the band swaps its colours. Empty keeps the standard look.
+- **Full width banner.** The Image block has a fourth placement, "Banner across the full width of the window": the picture spans the mail window and scales with it. Outlook desktop draws it at the content width.
+- **Clone a theme.** A Clone action on the themes table and the theme edit page copies a theme under a new name and opens the copy. The copy is never the default.
+- **Four block types:** Columns (two or three equal columns with picture, label, heading, text and link), Card (a callout panel with a small picture, heading, text and button), Quote, and Dated list (date tiles with a title, detail and link).
+- `ThemeDesign` (in `Layout`) reads these settings; every value it returns is from a fixed list, a hex colour or a number in range, because they are written into style attributes.
+
+### Changed
+- Block views take their font from the theme (`ThemeDesign::font()`), headings from the theme's heading settings and button corners from `button_radius`.
+- The email head has one new mobile rule: `.vb-column` takes the full width under 480px, so stacked columns are not left narrow.
+- Links in the Links block no longer break in the middle of a word.
+
+- A block preview in the editor is as tall as the block. It was a fixed 320px box, which left empty space under a short block.
+
+### Upgrade notes
+- A published config lists `block_types` itself: add `ColumnsBlock`, `CardBlock`, `PullQuoteBlock` and `EventListBlock` to offer the new blocks.
+- If you published `email/parts/_head.blade.php`, add the `.vb-column` rule. If you published `_block_open`, `_block_button`, `_unsubscribe`, or the `hero`, `image`, `two_column` or `social_links` block views, copy the new versions to pick up theme fonts, radii and bands.
+- A custom block that extends `AbstractEmailBlock` gains the Background select. Return `false` from `bandable()` to opt out.
+
 ## 5.9.0 - 2026-12-09
  - Logo block: its own image, width, alt text and link. The Logo block of a theme header or footer has an optional image upload (stored at twice the display width, never upscaled), a width in pixels (40 up to `content_width`; empty uses `logo_width`), alt text and a link. An uploaded image or a chosen width is drawn with that `width` attribute and automatic height, so a logo of any shape keeps its proportions. A block with neither renders exactly as before: the email's own logo at `logo_width` by `logo_height`.
  - Image block in a theme header or footer, with a placement. `image` is now in `EmailBlockRegistry::FRAME_TYPES`. New field `placement`: `content` (in the content area, as before and the default), `banner` (edge to edge of the content column on the header colour) or `overlap` (as banner, on a band that is the header colour down to `band_ends_at` percent of the image height and the body colour below; Outlook shows the header colour for the whole band). If you published `email/blocks/image.blade.php` or `logo.blade.php`, copy the new versions.

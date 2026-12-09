@@ -29,10 +29,14 @@ final class ImageBlock extends AbstractEmailBlock
      */
     public const PLACEMENT_OVERLAP = 'overlap';
 
+    /** Edge to edge of the mail window, scaling with it. Outlook desktop shows it at the content width. */
+    public const PLACEMENT_FULL = 'full';
+
     public const PLACEMENTS = [
         self::PLACEMENT_CONTENT => 'In the content area',
         self::PLACEMENT_BANNER => 'Banner on the header colour',
         self::PLACEMENT_OVERLAP => 'Banner overlapping the edge of the header colour',
+        self::PLACEMENT_FULL => 'Banner across the full width of the window',
     ];
 
     public function name(): string

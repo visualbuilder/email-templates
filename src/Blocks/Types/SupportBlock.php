@@ -40,4 +40,9 @@ final class SupportBlock extends AbstractEmailBlock
     {
         return false;
     }
+
+    public function bandable(): bool
+    {
+        return false;
+    }
 }

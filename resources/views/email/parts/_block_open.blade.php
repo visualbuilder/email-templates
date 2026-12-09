@@ -18,4 +18,4 @@
         <![endif]-->
         <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width: {{ $contentWidth }}px; table-layout: fixed;">
             <tr>
-                <td bgcolor="{{ $cellBg }}" align="{{ $align ?? 'left' }}" style="padding: {{ $padding ?? '20px 30px 20px 30px' }}; background-color: {{ $cellBg }}; color: {{ $theme['body_color'] ?? '#333333' }}; font-family: {{ config('filament-email-templates.font_family') }}; font-size: 18px; font-weight: 400; mso-line-height-rule: exactly; line-height: 1.8; word-wrap: break-word; word-break: break-word; overflow-wrap: anywhere;">
+                <td bgcolor="{{ $cellBg }}" align="{{ $align ?? 'left' }}" style="padding: {{ $padding ?? '20px 30px 20px 30px' }}; background-color: {{ $cellBg }}; color: {{ $theme['body_color'] ?? '#333333' }}; font-family: {{ \Visualbuilder\EmailTemplates\Layout\ThemeDesign::font($theme) }}; font-size: 18px; font-weight: 400; mso-line-height-rule: exactly; line-height: 1.8; word-wrap: break-word; word-break: break-word; overflow-wrap: anywhere;">

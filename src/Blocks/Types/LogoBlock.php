@@ -86,6 +86,11 @@ final class LogoBlock extends AbstractEmailBlock
         return false;
     }
 
+    public function bandable(): bool
+    {
+        return false;
+    }
+
     /**
      * The stored alignment when it is one of ALIGNMENTS, 'center' otherwise. The value is written
      * into an HTML attribute, so nothing else may pass.

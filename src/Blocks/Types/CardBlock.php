@@ -1,0 +1,85 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Visualbuilder\EmailTemplates\Blocks\Types;
+
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Support\Icons\Heroicon;
+use Visualbuilder\EmailTemplates\Blocks\AbstractEmailBlock;
+use Visualbuilder\EmailTemplates\Blocks\BlockRenderContext;
+
+/**
+ * A panel of the callout colour with an optional small picture beside a heading, text and a
+ * button: event details, a product update, a "need help" note.
+ */
+final class CardBlock extends AbstractEmailBlock
+{
+    public function name(): string
+    {
+        return 'card';
+    }
+
+    public function label(): string
+    {
+        return 'Card';
+    }
+
+    public function icon(): Heroicon
+    {
+        return Heroicon::OutlinedRectangleGroup;
+    }
+
+    public function schema(): array
+    {
+        return [
+            self::imageUpload('image')
+                ->label('Small picture or icon'),
+            TextInput::make('image_alt')
+                ->label('Image description (alt text)')
+                ->maxLength(150),
+            TextInput::make('heading')
+                ->label('Heading')
+                ->required()
+                ->maxLength(120),
+            Textarea::make('text')
+                ->label('Text')
+                ->maxLength(600)
+                ->rows(4),
+            TextInput::make('button_label')
+                ->label('Button label')
+                ->maxLength(40)
+                ->requiredWith('button_url'),
+            TextInput::make('button_url')
+                ->label('Button link')
+                ->maxLength(2048)
+                ->requiredWith('button_label')
+                ->regex(self::URL_PATTERN),
+        ];
+    }
+
+    public function summary(array $data): ?string
+    {
+        return filled($data['heading'] ?? null) ? (string) $data['heading'] : null;
+    }
+
+    protected function tokenFields(): array
+    {
+        return ['heading', 'text', 'button_label'];
+    }
+
+    protected function imageFields(): array
+    {
+        return ['image'];
+    }
+
+    protected function prepare(array $data, BlockRenderContext $context): array
+    {
+        $buttonUrl = static::webLink($data['button_url'] ?? null, $context);
+        $data = parent::prepare($data, $context);
+        $data['button_url'] = $buttonUrl;
+
+        return $data;
+    }
+}
