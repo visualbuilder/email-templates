@@ -383,8 +383,46 @@ it('offers four preview sizes in the slide-over and no submit button', function 
     livewire(EditEmailTemplateTheme::class, ['record' => $theme->getRouteKey()])
         ->assertActionExists('preview', fn ($action): bool => $action->getModalSubmitAction() === null)
         ->mountAction('preview')
-        ->assertMountedActionModalSee(['Mobile', 'Tablet', 'Laptop', 'Custom'])
+        ->assertMountedActionModalSeeHtml(['Mobile', 'Tablet', 'Laptop', 'Custom'])
         ->assertMountedActionModalSeeHtml('aria-pressed');
+});
+
+it('keeps the default preview frame size for a caller that sets none', function () {
+    $this->makeTheme();
+    EmailTemplate::factory()->create();
+    $data = EmailTemplateThemeResource::getPreviewData();
+
+    $default = view('vb-email-templates::email.default_preview', ['data' => $data])->render();
+    $custom = view('vb-email-templates::email.default_preview', ['data' => $data, 'frameAttributes' => 'width: 400px; height: 300px;'])->render();
+
+    expect($default)->toContain('display: block; width: 100%; height: 900px; border: 0;')
+        ->and($custom)->toContain('display: block; width: 400px; height: 300px; border: 0;')
+        ->and($custom)->not->toContain('height: 900px');
+});
+
+it('previews an unsaved header colour in the slide-over and writes nothing', function () {
+    $this->makeTheme();
+    EmailTemplate::factory()->create();
+    $theme = themeFormTheme();
+    $before = $theme->fresh()->colours;
+
+    livewire(EditEmailTemplateTheme::class, ['record' => $theme->getRouteKey()])
+        ->fillForm(['colours.header_bg_color' => '#123456'])
+        ->mountAction('preview')
+        ->assertMountedActionModalSeeHtml(e('#123456'));
+
+    expect($theme->fresh()->colours)->toEqual($before);
+});
+
+it('sets the preview slide-over width and the preview size values', function () {
+    $this->makeTheme();
+    EmailTemplate::factory()->create();
+    $theme = themeFormTheme();
+
+    livewire(EditEmailTemplateTheme::class, ['record' => $theme->getRouteKey()])
+        ->assertActionExists('preview', fn ($action): bool => $action->isModalSlideOver())
+        ->mountAction('preview')
+        ->assertMountedActionModalSeeHtml(['width = 375', 'width = 768', 'width = 1280']);
 });
 
 it('keeps rich text of the theme preview out of the admin page', function () {
