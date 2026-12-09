@@ -98,9 +98,11 @@ it('isolates block preview html in a sandboxed iframe', function () {
         ->toContain('&lt;script&gt;alert(1)&lt;/script&gt;')
         ->toContain('title="Email block preview"')
         ->and(trim($html))->toStartWith('<iframe')
-        ->and(preg_match('/<iframe\s+sandbox\s/', $html))->toBe(1)
+        // Same-origin lets the page fit the frame to the block; scripts stay blocked.
+        ->and(preg_match('/<iframe\s+sandbox="allow-same-origin"\s/', $html))->toBe(1)
         ->and($html)->not->toContain('allow-scripts')
-        ->not->toContain('allow-same-origin')
+        ->not->toContain('allow-forms')
+        ->not->toContain('allow-top-navigation')
         ->and(previewDocument($html))->toContain('<script>alert(1)</script>')
         ->toContain('onerror="alert(2)"');
 });

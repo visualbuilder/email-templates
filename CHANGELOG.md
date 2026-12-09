@@ -17,6 +17,8 @@ All notable changes to `email-templates` will be documented in this file
 - The email head has one new mobile rule: `.vb-column` takes the full width under 480px, so stacked columns are not left narrow.
 - Links in the Links block no longer break in the middle of a word.
 
+- A block preview in the editor is as tall as the block. It was a fixed 320px box, which left empty space under a short block.
+
 ### Upgrade notes
 - A published config lists `block_types` itself: add `ColumnsBlock`, `CardBlock`, `PullQuoteBlock` and `EventListBlock` to offer the new blocks.
 - If you published `email/parts/_head.blade.php`, add the `.vb-column` rule. If you published `_block_open`, `_block_button`, `_unsubscribe`, or the `hero`, `image`, `two_column` or `social_links` block views, copy the new versions to pick up theme fonts, radii and bands.
