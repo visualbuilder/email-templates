@@ -34,7 +34,7 @@ class PreviewThemeAction extends Action
             ->modalHeading(__('vb-email-templates::email-templates.theme-form-fields-labels.template-preview'))
             ->modalSubmitAction(false)
             ->modalCancelActionLabel(__('Close'))
-            ->modalContent(fn (): View => view('vb-email-templates::email.theme_preview_modal', [
+            ->modalContent(fn (): View => view('vb-email-templates::email.theme_modal_preview', [
                 'data' => EmailTemplate::exists() ? EmailTemplateThemeResource::getPreviewData() : null,
             ]));
     }
