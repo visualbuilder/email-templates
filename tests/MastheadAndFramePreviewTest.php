@@ -174,3 +174,24 @@ it('shows the title and subtitle fields only when the chosen theme uses them', f
         ->title->toBe('Navigator news')
         ->subtitle->toBe('December 2026');
 });
+
+it('asks for the email logo only when the chosen theme shows it', function () {
+    $ownPicture = mastheadTheme(['name' => 'Own picture', 'header_layout' => [['type' => 'logo', 'data' => ['image' => 'media/logo.png']]]]);
+    $emailLogo = mastheadTheme(['name' => 'Email logo', 'header_layout' => [['type' => 'logo', 'data' => []]]]);
+    $standard = mastheadTheme(['name' => 'Standard header', 'header_layout' => null, 'footer_layout' => null]);
+    $template = mastheadTemplate($ownPicture, ['logo' => 'https://example.com/saved-logo.png']);
+    $themeField = config('filament-email-templates.theme_table_name').'_id';
+
+    livewire(EditEmailTemplate::class, ['record' => $template->getRouteKey()])
+        ->assertFormFieldHidden('logo_type')
+        ->assertFormFieldHidden('logo')
+        ->call('save')
+        ->assertHasNoFormErrors()
+        ->fillForm([$themeField => $emailLogo->id])
+        ->assertFormFieldVisible('logo_type')
+        ->fillForm([$themeField => $standard->id])
+        ->assertFormFieldVisible('logo_type');
+
+    // Saving with the logo fields hidden keeps the logo the email already had.
+    expect($template->refresh()->getRawOriginal('logo'))->toBe('https://example.com/saved-logo.png');
+});

@@ -95,10 +95,10 @@ class EmailTemplateResource extends Resource
     }
 
     /**
-     * Whether the theme chosen in the form (or the default theme) shows the email's title or
-     * subtitle. A field the theme never shows is hidden; its saved value is kept.
+     * Whether the theme chosen in the form (or the default theme) shows the email's title,
+     * subtitle or logo. A field the theme never shows is hidden; its saved value is kept.
      *
-     * @param  'title'|'subtitle'  $field
+     * @param  'title'|'subtitle'|'logo'  $field
      */
     protected static function themeShows(string $field, Get $get): bool
     {
@@ -107,7 +107,7 @@ class EmailTemplateResource extends Resource
             ? EmailTemplateTheme::query()->find($themeId)
             : EmailTemplateTheme::query()->where('is_default', true)->first();
 
-        return $theme?->showsEmailField($field) ?? ($field === 'title');
+        return $theme?->showsEmailField($field) ?? ($field !== 'subtitle');
     }
 
     /**
@@ -432,6 +432,8 @@ class EmailTemplateResource extends Resource
                                                                                 ->visible(fn (Get $get): bool => (bool) $get('use_layout')),
 
                                                                         Radio::make('logo_type')
+                                                                        // The email's own logo is asked for only when the theme's header shows it.
+                                                                        ->visible(fn (Get $get): bool => static::themeShows('logo', $get))
                                                                                 ->label(__('vb-email-templates::email-templates.form-fields-labels.logo-type'))
                                                                                 ->options([
                                                                                         'browse_another' => __('vb-email-templates::email-templates.form-fields-labels.browse-another'),
@@ -444,7 +446,7 @@ class EmailTemplateResource extends Resource
                                                                         FileUpload::make('logo')
                                                                                 ->label(__('vb-email-templates::email-templates.form-fields-labels.logo'))
                                                                                 ->hint(__('vb-email-templates::email-templates.form-fields-labels.logo-hint'))
-                                                                                ->hidden(fn(Get $get) => $get('logo_type') !== 'browse_another')
+                                                                                ->hidden(fn (Get $get): bool => $get('logo_type') !== 'browse_another' || ! static::themeShows('logo', $get))
                                                                                 ->directory(config('filament-email-templates.browsed_logo'))
                                                                                 ->image(),
 
@@ -452,7 +454,7 @@ class EmailTemplateResource extends Resource
                                                                                 ->label(__('vb-email-templates::email-templates.form-fields-labels.logo-url'))
                                                                                 ->hint(__('vb-email-templates::email-templates.form-fields-labels.logo-url-hint'))
                                                                                 ->placeholder('https://www.example.com/media/test.png')
-                                                                                ->hidden(fn(Get $get) => $get('logo_type') !== 'paste_url')
+                                                                                ->hidden(fn (Get $get): bool => $get('logo_type') !== 'paste_url' || ! static::themeShows('logo', $get))
                                                                                 ->activeUrl()
                                                                                 ->maxLength(191),
                                                                 ]
@@ -511,7 +513,8 @@ class EmailTemplateResource extends Resource
 
     public function handleLogo(array $data): array
     {
-        if ($data['logo_type'] == "paste_url" && $data['logo_url']) {
+        // The logo fields are absent when the theme does not show the email's logo.
+        if (($data['logo_type'] ?? null) === 'paste_url' && filled($data['logo_url'] ?? null)) {
             $data['logo'] = $data['logo_url'];
         }
         unset($data['logo_type'], $data['logo_url']);

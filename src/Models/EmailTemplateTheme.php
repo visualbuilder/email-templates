@@ -185,26 +185,29 @@ class EmailTemplateTheme extends Model implements HasMedia
     }
 
     /**
-     * Whether an email on this theme shows its own title or subtitle anywhere, so a form can hide
-     * a field that would change nothing. A theme with no header blocks has the standard header,
-     * which shows the title. Otherwise it depends on the blocks: a masthead shows both, a title
-     * block the title.
+     * Whether an email on this theme shows its own title, subtitle or logo anywhere, so a form can
+     * hide a field that would change nothing. A theme with no header blocks has the standard
+     * header, which shows the logo and the title. Otherwise it depends on the blocks: a masthead
+     * shows the title and subtitle, a title block the title, and a logo or masthead block the
+     * email's logo only when it has no picture of its own.
      *
-     * @param  'title'|'subtitle'  $field
+     * @param  'title'|'subtitle'|'logo'  $field
      */
     public function showsEmailField(string $field): bool
     {
         $header = is_array($this->header_layout) ? $this->header_layout : [];
 
         if ($header === []) {
-            return $field === 'title';
+            return in_array($field, ['title', 'logo'], true);
         }
 
-        $types = collect([...$header, ...(is_array($this->footer_layout) ? $this->footer_layout : [])])->pluck('type');
+        $blocks = collect([...$header, ...(is_array($this->footer_layout) ? $this->footer_layout : [])]);
+        $types = $blocks->pluck('type');
 
         return match ($field) {
             'title' => $types->intersect(['masthead', 'hero_title'])->isNotEmpty(),
             'subtitle' => $types->contains('masthead'),
+            'logo' => $blocks->contains(fn ($block): bool => in_array($block['type'] ?? null, ['logo', 'masthead'], true) && blank($block['data']['image'] ?? null)),
             default => false,
         };
     }
