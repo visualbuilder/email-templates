@@ -95,3 +95,21 @@ it('renders a dated list with a tile per entry and only web links', function () 
         ->not->toContain('data:text')
         ->and(balanced($html))->toBeTrue();
 });
+
+it('keeps a token link in a preview and requires a web address on a send', function () {
+    $card = ['heading' => 'Sign in', 'button_label' => 'Open', 'button_url' => '##user.magic_link##'];
+
+    expect(blockRenderer()->renderBlock('card', $card, null))->toContain('href="##user.magic_link##"')
+        ->and(blockRenderer()->renderBlock('card', [...$card, 'button_url' => 'javascript:alert(1)'], null))->not->toContain('javascript:')
+        ->and(blockRenderer()->renderBlock('card', [...$card, 'button_url' => 'ftp://example.com'], ['user' => (object) []]))->not->toContain('ftp://');
+});
+
+it('draws a divider line for the band it sits on', function () {
+    $plain = blockRenderer()->renderBlock('divider', ['spacing' => 'small', 'show_line' => true], null);
+    $banded = blockRenderer()->renderBlock('divider', ['spacing' => 'small', 'show_line' => true, 'band' => 'header'], null);
+
+    preg_match('/border-top: 1px solid ([^;"]+)/', $plain, $plainLine);
+    preg_match('/border-top: 1px solid ([^;"]+)/', $banded, $bandedLine);
+
+    expect($bandedLine[1] ?? null)->not->toBeNull()->not->toBe($plainLine[1] ?? null);
+});

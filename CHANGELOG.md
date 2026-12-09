@@ -2,7 +2,7 @@
 
 All notable changes to `email-templates` will be documented in this file
 
-## 5.10.0 - unreleased
+## 5.10.0 - 2026-12-09
 
 ### Added
 - **Theme type and shape.** The theme form has a "Type and shape" section: text font, heading font, heading weight, style and colour, the corner radius of pictures and panels, and the corner radius of buttons. Fonts are a fixed list of stacks that need no download (`ThemeDesign::FONTS`). The values are stored in the theme's `colours`, so there is no migration, and a theme that sets none renders as before.

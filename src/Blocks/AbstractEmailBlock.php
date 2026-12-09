@@ -107,9 +107,22 @@ abstract class AbstractEmailBlock implements EmailBlockDefinition
             return '';
         }
 
+        // A block on a band is prepared and drawn with the band's colours, so anything prepare()
+        // works out from the theme (a divider's line colour) matches the background it sits on.
+        if ($this->bandable()) {
+            $context = new BlockRenderContext(
+                $context->renderer,
+                ThemeDesign::onBand($context->theme, $data['band'] ?? null),
+                $context->models,
+                $context->mode,
+                $context->depth,
+                $context->frame,
+            );
+        }
+
         return view($view, [
             'block' => $this->prepare($data, $context),
-            'theme' => $this->bandable() ? ThemeDesign::onBand($context->theme, $data['band'] ?? null) : $context->theme,
+            'theme' => $context->theme,
             'frame' => $context->frame,
         ])->render();
     }
@@ -144,11 +157,17 @@ abstract class AbstractEmailBlock implements EmailBlockDefinition
     }
 
     /**
-     * The address when it is an http(s) link after token replacement, else null. Stored data is
-     * not trusted: nothing else is written into an href.
+     * The address when it is an http(s) link after token replacement (or, in a preview, a single
+     * token), else null. Stored data is not trusted: nothing else is written into an href.
      */
     protected static function webLink(mixed $value, BlockRenderContext $context): ?string
     {
+        // A Builder preview has no models, so a token link stays a token: keep it, or the link
+        // would vanish from the preview. A send replaces it first and then must be http(s).
+        if ($context->models === null) {
+            return is_string($value) && preg_match(self::URL_PATTERN, $value) === 1 ? $value : null;
+        }
+
         $value = static::withTokens($value, $context);
 
         return is_string($value) && preg_match('/^https?:\/\/\S+$/i', $value) === 1 ? $value : null;

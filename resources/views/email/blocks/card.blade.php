@@ -4,12 +4,14 @@
 
     $cellBg = $theme['content_bg_color'] ?? '#ffffff';
     $panelBg = ThemeDesign::hex($theme['callout_bg_color'] ?? null) ?? '#f3f4f6';
-    // On a band of the callout colour the panel would vanish: it takes the page text colour's
-    // opposite instead, so it still reads as a panel.
+    // On a band of the callout colour the panel would vanish: it takes a contrasting colour
+    // instead, so it still reads as a panel.
     $panelText = ThemeDesign::hex($theme['callout_color'] ?? null) ?? ThemeDesign::readableOn($panelBg);
     if (strcasecmp($panelBg, (string) $cellBg) === 0) {
-        $panelText = $theme['body_color'] ?? ThemeDesign::readableOn($panelBg);
-        $panelBg = ThemeDesign::readableOn($panelText) === '#FFFFFF' ? '#FFFFFF' : '#1A1A1A';
+        // Light band: a white panel, or pale grey when the band is itself white. Dark band: near-black, or dark grey.
+        $panelBg = ThemeDesign::readableOn($panelBg) === '#FFFFFF'
+            ? (strcasecmp($panelBg, '#1A1A1A') === 0 ? '#333333' : '#1A1A1A')
+            : (in_array(strtoupper($panelBg), ['#FFFFFF', '#FFF'], true) ? '#F3F4F6' : '#FFFFFF');
         $panelText = ThemeDesign::readableOn($panelBg);
     }
     $radius = ThemeDesign::radius($theme);
