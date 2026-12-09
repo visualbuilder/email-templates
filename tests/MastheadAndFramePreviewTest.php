@@ -79,6 +79,8 @@ it('shows the theme header and footer round the block list on the edit page', fu
 
     livewire(EditEmailTemplate::class, ['record' => $template->getRouteKey()])
         ->assertSee('Header, from the theme')
+        // The masthead takes its words from the email, so the page says where to change them.
+        ->assertSee('Title and Subtitle fields')
         ->assertSee('Footer, from the theme')
         // The frames are escaped into the srcdoc of their sandboxed iframes.
         ->assertSeeHtml('title="Theme header preview"')

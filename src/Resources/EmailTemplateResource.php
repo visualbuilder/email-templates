@@ -391,8 +391,8 @@ class EmailTemplateResource extends Resource
                                                                         TinyEditor::make('content')
                                                                                 ->label(__('vb-email-templates::email-templates.form-fields-labels.content'))
                                                                                 ->profile('email-template')
-                                                                                ->setCustomConfigs(fn () => [
-                                                                                        'vbtokens_list' => app(\Visualbuilder\EmailTemplates\TokenRegistry::class)->menu(),
+                                                                                ->setCustomConfigs(fn ($livewire) => [
+                                                                                        'vbtokens_list' => \Visualbuilder\EmailTemplates\TokenRegistry::menuForPage($livewire),
                                                                                 ])
                                                                                 ->default("<p>Dear ##user.first_name##, </p>")
                                                                                 ->visible(fn (Get $get): bool => ! $get('use_layout')),

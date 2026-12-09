@@ -8,6 +8,10 @@
         : \Visualbuilder\EmailTemplates\Models\EmailTemplateTheme::query()->where('is_default', true)->first();
 
     $html = null;
+    // A masthead or title block takes its words from the email, so the page says where to change them.
+    $usesWords = $themeModel !== null
+        && collect($part === 'header' ? $themeModel->header_layout : $themeModel->footer_layout)
+            ->contains(fn ($block): bool => in_array($block['type'] ?? null, ['masthead', 'hero_title'], true));
 
     if ($themeModel !== null) {
         $logo = is_string($logo ?? null) ? $logo : '';
@@ -27,6 +31,11 @@
     <p class="fi-sc-text" style="margin-bottom: 0.5rem;">
         {{ $part === 'header' ? __('Header, from the theme') : __('Footer, from the theme') }}
     </p>
+    @if($usesWords ?? false)
+        <p class="fi-sc-text" style="margin-bottom: 0.5rem;">
+            {{ __('The title and subtitle shown here are this email\'s Title and Subtitle fields, above.') }}
+        </p>
+    @endif
     @if($document !== null)
         <iframe
             sandbox="allow-same-origin"

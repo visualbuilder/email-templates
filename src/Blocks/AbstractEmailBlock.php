@@ -214,6 +214,6 @@ abstract class AbstractEmailBlock implements EmailBlockDefinition
     {
         return TinyEditor::make($name)
             ->profile('email-template')
-            ->setCustomConfigs(fn () => ['vbtokens_list' => app(TokenRegistry::class)->menu()]);
+            ->setCustomConfigs(fn ($livewire) => ['vbtokens_list' => TokenRegistry::menuForPage($livewire)]);
     }
 }

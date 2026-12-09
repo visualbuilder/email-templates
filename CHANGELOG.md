@@ -14,6 +14,11 @@ All notable changes to `email-templates` will be documented in this file
 - **The template form shows the theme's header and footer round the block list.** They are drawn as they will appear in the email and follow the theme, title and subtitle chosen in the form. Read-only: a header or footer is still edited on its theme.
 - **Subtitle.** A template has a `subtitle` beside its title (a new nullable column, added by a package migration), with token support. A theme header can show it, so one theme serves every issue of a newsletter: the name as the title, the month as the subtitle.
 - **Masthead block** for theme headers: the logo on the left, the email's title and subtitle on the right.
+- **A host can narrow and order the Insert Token list per form.** `TokenRegistry::scopeMenuUsing()` takes a callback given the form's state, its record and the page; it returns the group labels to offer (`only`) and those to list first (`first`), so a template is not offered tokens its sender never fills. Without a callback every group is offered, as before.
+- The header shown on the template form says that its title and subtitle are the form's Title and Subtitle fields, when the theme's header uses them.
+
+### Fixed
+- **Block previews did not look like the email.** They were drawn in the default theme without the email's `<head>`. They now use the theme chosen on the page (or the colours being edited on a theme) inside the email's own head, on the page colour.
 
 ### Upgrading
 - A host that lists `block_types` in its own config adds `MastheadBlock::class` to offer the block.

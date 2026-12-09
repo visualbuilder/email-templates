@@ -129,3 +129,44 @@ it('builds the editor menu payload grouped with items', function () {
             ['token' => '##user.name##', 'label' => 'name'],
         ]);
 });
+
+it('offers every group for a form when the host sets no scope', function () {
+    $registry = new TokenRegistry;
+
+    expect($registry->menuFor(['anything' => true]))->toBe($registry->menu());
+});
+
+it('offers only the groups the host scope names for a form', function () {
+    $registry = (new TokenRegistry)
+        ->registerToken('##unsubscribeUrl##', 'Unsubscribe link', 'General')
+        ->scopeMenuUsing(fn (array $state): ?array => ($state['is_marketing'] ?? false) ? ['only' => ['General', 'Config', 'No such group']] : null);
+
+    expect(array_column($registry->menuFor(['is_marketing' => true]), 'label'))->toBe(['Config', 'General'])
+        ->and($registry->menuFor(['is_marketing' => false]))->toBe($registry->menu());
+});
+
+it('lists the groups the host scope puts first ahead of the rest, in the order given', function () {
+    $registry = (new TokenRegistry)
+        ->registerToken('##unsubscribeUrl##', 'Unsubscribe link', 'General')
+        ->scopeMenuUsing(fn (): array => ['first' => ['General', 'Config']]);
+
+    $labels = array_column($registry->menuFor([]), 'label');
+    $rest = array_values(array_diff(array_column($registry->menu(), 'label'), ['General', 'Config']));
+
+    expect(array_slice($labels, 0, 2))->toBe(['General', 'Config'])
+        ->and(array_slice($labels, 2))->toBe($rest);
+});
+
+it('passes the form record to the host scope', function () {
+    $seen = null;
+    $record = new User(['name' => 'Example']);
+    $registry = (new TokenRegistry)->scopeMenuUsing(function (array $state, $given) use (&$seen): ?array {
+        $seen = $given;
+
+        return null;
+    });
+
+    $registry->menuFor([], $record);
+
+    expect($seen)->toBe($record);
+});
