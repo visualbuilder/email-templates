@@ -9,11 +9,12 @@
 
 @php
     // $this is the Livewire page, so the preview shows the unsaved header and footer lists.
+    // The sample models fill tokens in those lists (##config.…##, ##user.…##), as a send does.
     $frame = \Visualbuilder\EmailTemplates\Models\EmailTemplateTheme::frameBlocks(
         isset($this) ? ($this->data['header_layout'] ?? null) : null,
         isset($this) ? ($this->data['footer_layout'] ?? null) : null,
         $data,
-        null,
+        \Visualbuilder\EmailTemplates\Models\EmailTemplate::createEmailPreviewData(),
     );
 
     // The preview holds editor content (rich text blocks are output raw), so it is built into a

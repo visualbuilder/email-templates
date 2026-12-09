@@ -2,6 +2,11 @@
 
 All notable changes to `email-templates` will be documented in this file
 
+## 5.12.1 - 2026-12-09
+
+### Fixed
+- **The theme preview showed tokens in a header or footer block as text.** A footer holding `##config.company.legal_name##` showed that code in the theme preview slide-over, where a send and the template preview show the value. The theme preview now fills tokens in the header and footer blocks from the same sample models as the template preview. If you published `email/default_preview.blade.php`, pass `EmailTemplate::createEmailPreviewData()` as the last argument of `EmailTemplateTheme::frameBlocks()` there.
+
 ## 5.12.0 - 2026-12-09
 
 ### Changed
