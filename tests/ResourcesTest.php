@@ -574,7 +574,7 @@ it('does not notify anyone when a queued screenshot capture has no user or succe
     NotificationFacade::assertNothingSent();
 });
 
-it('notifies the admin and rethrows when a queued screenshot capture throws', function () {
+it('rethrows without notifying, then notifies once when the queue reports the final failure', function () {
     $this->makeTheme();
     $template = EmailTemplate::factory()->create(['name' => 'Welcome']);
     $admin = auth()->user();
@@ -582,9 +582,14 @@ it('notifies the admin and rethrows when a queued screenshot capture throws', fu
     EmailTemplatesPlugin::get()->screenshotCapture(fn (string $html): ?array => throw new RuntimeException('Browser crashed'));
     NotificationFacade::fake();
 
-    expect(fn () => (new CaptureEmailScreenshot($template, '<p>x</p>', $admin))->handle())
-        ->toThrow(RuntimeException::class, 'Browser crashed');
+    $job = new CaptureEmailScreenshot($template, '<p>x</p>', $admin);
 
+    expect(fn () => $job->handle())->toThrow(RuntimeException::class, 'Browser crashed');
+    NotificationFacade::assertNothingSent();
+
+    $job->failed(new RuntimeException('Browser crashed'));
+
+    NotificationFacade::assertSentToTimes($admin, Filament\Notifications\DatabaseNotification::class, 1);
     NotificationFacade::assertSentTo($admin, Filament\Notifications\DatabaseNotification::class, fn ($notification): bool => $notification->toDatabase($admin)['title'] === 'Screenshot capture failed for Welcome');
 });
 

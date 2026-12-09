@@ -26,6 +26,11 @@ class CaptureEmailScreenshot implements ShouldQueue
 
     public int $timeout = 120;
 
+    /**
+     * @param  HasMedia  $record  The model that receives the screenshot media.
+     * @param  string  $html  The email HTML to capture.
+     * @param  Authenticatable|null  $notify  The user to tell when the capture fails. Null sends nothing.
+     */
     public function __construct(
         public HasMedia $record,
         public string $html,
@@ -65,14 +70,22 @@ class CaptureEmailScreenshot implements ShouldQueue
                 'record_id' => $this->record->id,
                 'error' => $e->getMessage(),
             ]);
-            $this->notifyFailure();
 
             throw $e;
         }
     }
 
     /**
-     * Tell the admin who started the capture that it failed. Does nothing for a capture nobody started.
+     * Runs once after the last attempt fails.
+     */
+    public function failed(?\Throwable $exception): void
+    {
+        $this->notifyFailure();
+    }
+
+    /**
+     * Tell the admin who started the capture that it failed. Runs when the capture returns no image,
+     * or after the final failed attempt. Does nothing for a capture nobody started.
      */
     protected function notifyFailure(): void
     {
