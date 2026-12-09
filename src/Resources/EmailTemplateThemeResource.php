@@ -9,6 +9,7 @@ use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\ColorPicker;
 use Visualbuilder\EmailTemplates\Layout\ThemeDesign;
+use Visualbuilder\EmailTemplates\Resources\EmailTemplateThemeResource\Actions\CloneThemeAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
 use Filament\Forms\Components\TextInput;
@@ -354,6 +355,7 @@ class EmailTemplateThemeResource extends Resource
                                             ->send();
                                 }),
                         EditAction::make(),
+                        CloneThemeAction::make(),
                 ])
                 ->bulkActions([
                         BulkActionGroup::make([
