@@ -1,22 +1,23 @@
 <?php
 
-use function Pest\Laravel\get;
-use function Pest\Livewire\livewire;
-
 use Filament\Actions\Testing\TestAction;
+use Filament\Schemas\Components\View;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Visualbuilder\EmailTemplates\EmailTemplatesPlugin;
 use Visualbuilder\EmailTemplates\Jobs\CaptureEmailScreenshot;
+use Visualbuilder\EmailTemplates\Models\EmailTemplate;
 use Visualbuilder\EmailTemplates\Models\EmailTemplateTheme;
 use Visualbuilder\EmailTemplates\Resources\EmailTemplateThemeResource;
-use Visualbuilder\EmailTemplates\Tests\Fixtures\ThemeEditPolicy;
-use Visualbuilder\EmailTemplates\Models\EmailTemplate;
 use Visualbuilder\EmailTemplates\Resources\EmailTemplateThemeResource\Pages\CreateEmailTemplateTheme;
 use Visualbuilder\EmailTemplates\Resources\EmailTemplateThemeResource\Pages\EditEmailTemplateTheme;
 use Visualbuilder\EmailTemplates\Resources\EmailTemplateThemeResource\Pages\ListEmailTemplateThemes;
+use Visualbuilder\EmailTemplates\Tests\Fixtures\ThemeEditPolicy;
+
+use function Pest\Laravel\get;
+use function Pest\Livewire\livewire;
 
 beforeEach(function () {
     //
@@ -363,7 +364,7 @@ it('moves the block editor to the left of the theme form and the preview out of 
 
     expect($components->first()->getHeading())->toBe(__('Header and footer'))
         ->and($components->first()->getColumnSpan('lg'))->toBe(2)
-        ->and(collect($schema->getFlatComponents())->contains(fn ($c) => $c instanceof \Filament\Schemas\Components\View))->toBeFalse();
+        ->and(collect($schema->getFlatComponents())->contains(fn ($c) => $c instanceof View))->toBeFalse();
 });
 
 it('offers the preview on the create page for an empty form', function () {
@@ -373,6 +374,15 @@ it('offers the preview on the create page for an empty form', function () {
         ->assertActionExists('preview')
         ->mountAction('preview')
         ->assertMountedActionModalSeeHtml('srcdoc=');
+});
+
+it('shows the no email template text in the preview slide-over when none exists', function () {
+    EmailTemplate::query()->delete();
+
+    livewire(CreateEmailTemplateTheme::class)
+        ->mountAction('preview')
+        ->assertMountedActionModalSeeHtml('No email template found')
+        ->assertMountedActionModalDontSeeHtml('srcdoc=');
 });
 
 it('offers four preview sizes in the slide-over and no submit button', function () {

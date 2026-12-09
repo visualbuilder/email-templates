@@ -7,6 +7,8 @@ namespace Visualbuilder\EmailTemplates\Resources\EmailTemplateThemeResource\Acti
 use Filament\Actions\Action;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\View\View;
+use Visualbuilder\EmailTemplates\Models\EmailTemplate;
 use Visualbuilder\EmailTemplates\Resources\EmailTemplateThemeResource;
 
 /**
@@ -32,8 +34,8 @@ class PreviewThemeAction extends Action
             ->modalHeading(__('vb-email-templates::email-templates.theme-form-fields-labels.template-preview'))
             ->modalSubmitAction(false)
             ->modalCancelActionLabel(__('Close'))
-            ->modalContent(fn () => view('vb-email-templates::email.theme_preview_modal', [
-                'data' => EmailTemplateThemeResource::getPreviewData(),
+            ->modalContent(fn (): View => view('vb-email-templates::email.theme_preview_modal', [
+                'data' => EmailTemplate::exists() ? EmailTemplateThemeResource::getPreviewData() : null,
             ]));
     }
 }

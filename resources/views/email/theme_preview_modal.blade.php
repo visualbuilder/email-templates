@@ -6,6 +6,9 @@
         'laptop' => ['label' => __($labels.'preview-laptop'), 'width' => 1280],
     ];
 @endphp
+@if ($data === null)
+    <p class="text-sm text-gray-600 dark:text-gray-300">{{ __('No email template found') }}</p>
+@else
 <div x-data="{ width: 1280, custom: 900, mode: 'laptop' }">
     <div class="flex flex-wrap items-center gap-2">
         @foreach ($sizes as $mode => $size)
@@ -32,21 +35,22 @@
             {{ __($labels.'preview-custom') }}
         </x-filament::button>
 
-        <input
-            type="number"
-            min="320"
-            max="1600"
-            x-show="mode === 'custom'"
-            x-model.number="custom"
-            x-on:input="width = Math.min(1600, Math.max(320, Number(custom) || 320))"
-            aria-label="{{ __($labels.'preview-width') }}"
-            class="fi-input w-28 rounded-lg border border-gray-300 px-2 py-1 text-sm dark:border-white/20 dark:bg-white/5"
-        />
+        <x-filament::input.wrapper class="w-28" x-show="mode === 'custom'">
+            <x-filament::input
+                type="number"
+                min="320"
+                max="1600"
+                x-model.number="custom"
+                x-on:input="width = Math.min(1600, Math.max(320, Number(custom) || 320))"
+                aria-label="{{ __($labels.'preview-width') }}"
+            />
+        </x-filament::input.wrapper>
     </div>
 
-    <div class="mt-4 flex justify-center overflow-x-auto">
-        <div x-bind:style="'width:' + width + 'px; max-width: none'" style="width: 1280px; max-width: none; flex-shrink: 0;">
+    <div class="mt-4 flex overflow-x-auto">
+        <div class="mx-auto shrink-0" x-bind:style="'width:' + width + 'px; max-width: none'" style="width: 1280px; max-width: none;">
             @include('vb-email-templates::email.default_preview', ['data' => $data])
         </div>
     </div>
 </div>
+@endif
