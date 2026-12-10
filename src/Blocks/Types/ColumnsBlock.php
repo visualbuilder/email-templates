@@ -11,12 +11,13 @@ use Filament\Forms\Components\TextInput;
 use Filament\Support\Icons\Heroicon;
 use Visualbuilder\EmailTemplates\Blocks\AbstractEmailBlock;
 use Visualbuilder\EmailTemplates\Blocks\BlockRenderContext;
+use Visualbuilder\EmailTemplates\Blocks\Contracts\ProvidesDataRules;
 
 /**
  * Two or three equal columns side by side, each with an optional picture, a short label, a
  * heading, text and a link. The columns stack on a narrow screen.
  */
-final class ColumnsBlock extends AbstractEmailBlock
+final class ColumnsBlock extends AbstractEmailBlock implements ProvidesDataRules
 {
     public const MAX_COLUMNS = 3;
 
@@ -81,6 +82,29 @@ final class ColumnsBlock extends AbstractEmailBlock
                 ->default('small')
                 ->selectablePlaceholder(false),
         ];
+    }
+
+    public function dataRules(): array
+    {
+        return [
+            'items' => ['required', 'array', 'min:2', 'max:'.self::MAX_COLUMNS],
+            'items.*.kicker' => ['nullable', 'string', 'max:40', self::PLAIN_TEXT_RULE],
+            'items.*.heading' => ['required', 'string', 'max:120', self::PLAIN_TEXT_RULE],
+            'items.*.text' => ['nullable', 'string', 'max:400', self::PLAIN_TEXT_RULE],
+            'items.*.link_label' => ['nullable', 'string', 'max:40', 'required_with:items.*.link_url', self::PLAIN_TEXT_RULE],
+            'items.*.link_url' => ['nullable', 'string', 'max:2048', 'required_with:items.*.link_label', 'regex:'.self::URL_PATTERN],
+            'kicker_style' => ['nullable', 'in:'.implode(',', array_keys(self::LABEL_STYLES))],
+        ];
+    }
+
+    public function repeaterFields(): array
+    {
+        return ['items'];
+    }
+
+    public function hostLockedFields(): array
+    {
+        return ['items.*.image', 'items.*.image_alt'];
     }
 
     public function summary(array $data): ?string

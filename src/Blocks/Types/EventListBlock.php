@@ -9,12 +9,13 @@ use Filament\Forms\Components\TextInput;
 use Filament\Support\Icons\Heroicon;
 use Visualbuilder\EmailTemplates\Blocks\AbstractEmailBlock;
 use Visualbuilder\EmailTemplates\Blocks\BlockRenderContext;
+use Visualbuilder\EmailTemplates\Blocks\Contracts\ProvidesDataRules;
 
 /**
  * A list of dated entries: a date tile beside a title, a line of detail and a link. For
  * upcoming events, deadlines or a timetable.
  */
-final class EventListBlock extends AbstractEmailBlock
+final class EventListBlock extends AbstractEmailBlock implements ProvidesDataRules
 {
     public const MAX_ITEMS = 8;
 
@@ -75,6 +76,30 @@ final class EventListBlock extends AbstractEmailBlock
                 ->reorderableWithButtons()
                 ->columns(2),
         ];
+    }
+
+    public function dataRules(): array
+    {
+        return [
+            'heading' => ['nullable', 'string', 'max:120', self::PLAIN_TEXT_RULE],
+            'items' => ['required', 'array', 'min:1', 'max:'.self::MAX_ITEMS],
+            'items.*.day' => ['required', 'string', 'max:4', self::PLAIN_TEXT_RULE],
+            'items.*.month' => ['required', 'string', 'max:9', self::PLAIN_TEXT_RULE],
+            'items.*.title' => ['required', 'string', 'max:120', self::PLAIN_TEXT_RULE],
+            'items.*.text' => ['nullable', 'string', 'max:200', self::PLAIN_TEXT_RULE],
+            'items.*.link_label' => ['nullable', 'string', 'max:40', 'required_with:items.*.link_url', self::PLAIN_TEXT_RULE],
+            'items.*.link_url' => ['nullable', 'string', 'max:2048', 'required_with:items.*.link_label', 'regex:'.self::URL_PATTERN],
+        ];
+    }
+
+    public function repeaterFields(): array
+    {
+        return ['items'];
+    }
+
+    public function hostLockedFields(): array
+    {
+        return [];
     }
 
     public function summary(array $data): ?string
