@@ -2,7 +2,7 @@
 
 All notable changes to `email-templates` will be documented in this file
 
-## 5.14.0 - unreleased
+## 5.14.0 - 2026-12-10
 
 ### Added
 - **Template form operations and block catalogue for hosts** (set fields; add, replace, move, remove blocks), validated by per-block data rules. `TemplateFormOperations::apply()` takes a template form's state and a list of operations and returns the new state, the values it replaced and a line of plain words per operation. It saves nothing: the host puts the state into its form. `EmailBlockCatalogue::describe()` lists the block types a host can write, with the rules of each field.
