@@ -109,3 +109,40 @@ it('logs and carries on when the capture set-up throws', function () {
 
     expect($template->fresh()->getMedia('screenshot'))->toHaveCount(0);
 });
+
+it('leaves alone a screenshot a person stored after the save', function () {
+    $captured = [];
+    fakeScreenshotCapture($captured);
+    Queue::fake();
+    $this->makeTheme();
+
+    $template = EmailTemplate::factory()->create();
+    $job = Queue::pushed(RefreshScreenshot::class)->last();
+
+    // As the theme form does: the upload is stored just after the save.
+    $template->addMedia(\Illuminate\Http\UploadedFile::fake()->image('mine.png', 40, 60))->toMediaCollection('screenshot');
+
+    $job->handle();
+
+    expect($captured)->toBe([])
+        ->and($template->fresh()->getFirstMedia('screenshot')->file_name)->toBe('mine.png');
+});
+
+it('queues a refresh when a deleted template is restored, and still runs a late job whose token expired', function () {
+    $captured = [];
+    fakeScreenshotCapture($captured);
+    Queue::fake();
+    $this->makeTheme();
+
+    $template = EmailTemplate::factory()->create();
+    $template->delete();
+    $before = Queue::pushed(RefreshScreenshot::class)->count();
+    $template->restore();
+
+    expect(Queue::pushed(RefreshScreenshot::class)->count())->toBe($before + 1);
+
+    \Illuminate\Support\Facades\Cache::flush();
+    Queue::pushed(RefreshScreenshot::class)->last()->handle();
+
+    expect($captured)->toHaveCount(1);
+});
