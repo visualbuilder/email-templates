@@ -147,9 +147,11 @@ class EmailTemplateResource extends Resource
                                                 ->conversion('thumb')
                                                 ->circular(false)
                                                 ->imageWidth('100%')
-                                                ->height(180)
-                                                ->extraImgAttributes(['style' => 'object-fit: cover; object-position: top; border-radius: 8px; margin: 0 auto; margin-bottom: 0.5rem;'])
-                                                ->defaultImageUrl(fn () => 'data:image/svg+xml,' . rawurlencode('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="250" fill="none"><rect width="400" height="250" rx="8" fill="#1f2937"/><text x="200" y="130" text-anchor="middle" fill="#6b7280" font-size="14">No preview</text></svg>'))
+                                                // An A4 portrait frame. The screenshot is scaled to fit it whole, from the top, whatever
+                                                // shape it was captured at; it is never cropped to a zoomed-in corner.
+                                                ->imageHeight('auto')
+                                                ->extraImgAttributes(['style' => 'aspect-ratio: 210 / 297; object-fit: contain; object-position: top; border-radius: 8px; margin: 0 auto; margin-bottom: 0.5rem;'])
+                                                ->defaultImageUrl(fn () => 'data:image/svg+xml,' . rawurlencode('<svg xmlns="http://www.w3.org/2000/svg" width="420" height="594" fill="none"><rect width="420" height="594" rx="8" fill="#1f2937"/><text x="210" y="300" text-anchor="middle" fill="#6b7280" font-size="14">No preview</text></svg>'))
                                                 ->label(__('Preview')),
                                         TextColumn::make('name')
                                                 ->weight('bold')

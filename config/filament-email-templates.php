@@ -275,4 +275,15 @@ return [
         'locked_out' => true,
     ],
 
+    /**
+     * Automatic screenshots. When screenshot capture is configured on the plugin, saving a
+     * template or a theme queues a refresh of its screenshot that runs delay_minutes later.
+     * A further save in that time replaces the pending refresh, so quick edits produce one
+     * screenshot. Needs a queue that honours delays and a shared cache.
+     */
+    'screenshots' => [
+        'auto' => env('EMAIL_TEMPLATES_AUTO_SCREENSHOTS', true),
+        'delay_minutes' => 3,
+    ],
+
 ];

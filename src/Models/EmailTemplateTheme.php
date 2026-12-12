@@ -93,6 +93,14 @@ class EmailTemplateTheme extends Model implements HasMedia
         // A send caches its template with the theme loaded for an hour (EmailTemplate::findEmailByKey());
         // a changed theme must reach the next send.
         static::saved(fn (self $theme) => EmailTemplate::clearEmailTemplateCacheForTheme($theme));
+        // Retake the screenshot a few minutes after it is created or changed (not for a touch).
+        static::created(fn (self $theme) => \Visualbuilder\EmailTemplates\Jobs\RefreshScreenshot::queueFor($theme));
+        static::restored(fn (self $theme) => \Visualbuilder\EmailTemplates\Jobs\RefreshScreenshot::queueFor($theme));
+        static::updated(function (self $theme): void {
+            if (array_diff(array_keys($theme->getChanges()), ['updated_at', 'deleted_at']) !== []) {
+                \Visualbuilder\EmailTemplates\Jobs\RefreshScreenshot::queueFor($theme);
+            }
+        });
         static::deleted(fn (self $theme) => EmailTemplate::clearEmailTemplateCacheForTheme($theme));
     }
 
