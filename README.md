@@ -269,6 +269,16 @@ When configured, the theme list page will show:
 
 When `screenshotCapture` is not configured, these features are hidden and the package works exactly as before.
 
+#### Automatic screenshots
+
+When `screenshotCapture` is configured, creating or changing a template or a theme queues a refresh of its screenshot, so thumbnails stay current without anyone pressing Capture.
+
+- The refresh runs `screenshots.delay_minutes` later (default 3). A further save in that time replaces the pending refresh, so a run of quick edits produces one screenshot.
+- The screenshot is taken from the content as it is when the job runs.
+- A save that changes only the timestamps queues nothing. A failed capture is logged and notifies no one.
+- It needs a queue that honours delays and a cache shared with the workers. On the `sync` queue nothing is queued.
+- Switch it off with `'screenshots' => ['auto' => false]` in the config, or `EMAIL_TEMPLATES_AUTO_SCREENSHOTS=false`.
+
 #### Screenshot Storage
 
 Screenshots are stored as a `screenshot` media collection (single file) on the `EmailTemplateTheme` model. A `thumb` conversion (400x600, contain) is generated automatically for the list view.

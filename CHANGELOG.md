@@ -2,6 +2,14 @@
 
 All notable changes to `email-templates` will be documented in this file
 
+## 5.15.0 - Unreleased
+
+### Added
+- **Automatic screenshots.** When screenshot capture is configured, creating or changing an email template or a theme queues a refresh of its screenshot that runs a few minutes later (`screenshots.delay_minutes`, default 3). A further save in that time replaces the pending refresh, so a run of quick edits produces one screenshot, taken from the content as it is when the job runs. A touch that changes only the timestamps queues nothing. A failed automatic capture is logged and notifies no one. Switch it off with `screenshots.auto` (env `EMAIL_TEMPLATES_AUTO_SCREENSHOTS=false`). It needs a queue that honours delays and a cache shared with the workers; on the `sync` queue nothing is queued. The manual Capture Screenshot actions are unchanged.
+
+### Upgrade
+- Hosts with a published config: add the `screenshots` block from the package config, or the defaults (on, 3 minutes) apply.
+
 ## 5.14.0 - 2026-12-10
 
 ### Added

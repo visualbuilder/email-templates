@@ -163,6 +163,14 @@ class EmailTemplate extends Model implements HasMedia
             self::clearEmailTemplateCache($template->key, $template->language, static::getTenantIdFromModel($template));
         });
 
+        // Retake the screenshot a few minutes after it is created or changed (not for a touch).
+        static::created(fn ($template) => \Visualbuilder\EmailTemplates\Jobs\RefreshScreenshot::queueFor($template));
+        static::updated(function ($template): void {
+            if (array_diff(array_keys($template->getChanges()), ['updated_at', 'deleted_at']) !== []) {
+                \Visualbuilder\EmailTemplates\Jobs\RefreshScreenshot::queueFor($template);
+            }
+        });
+
         // When an email template is deleted
         static::deleted(function ($template) {
             self::clearEmailTemplateCache($template->key, $template->language, static::getTenantIdFromModel($template));
