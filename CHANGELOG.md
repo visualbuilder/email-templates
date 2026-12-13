@@ -2,6 +2,11 @@
 
 All notable changes to `email-templates` will be documented in this file
 
+## 5.17.0 - 2026-12-13
+
+### Added
+- **Hero: Button alignment.** The Hero block has a "Button alignment" setting: Left (the default, and what a hero saved before this keeps), Centre or Right. It is a data rule too (`button_align`), so a host writing a template through `TemplateFormOperations` can set it.
+
 ## 5.16.0 - 2026-12-13
 
 ### Added

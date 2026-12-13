@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Visualbuilder\EmailTemplates\Blocks\Types;
 
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Support\Icons\Heroicon;
@@ -13,6 +14,9 @@ use Visualbuilder\EmailTemplates\Blocks\Contracts\ProvidesDataRules;
 
 final class HeroBlock extends AbstractEmailBlock implements PlacesOfferedImages, ProvidesDataRules
 {
+    /** Where the button sits under the text. A hero saved before the setting existed has none and stays left. */
+    public const BUTTON_ALIGNMENTS = ['left' => 'Left', 'center' => 'Centre', 'right' => 'Right'];
+
     public function name(): string
     {
         return 'hero';
@@ -54,6 +58,11 @@ final class HeroBlock extends AbstractEmailBlock implements PlacesOfferedImages,
                 ->maxLength(2048)
                 ->requiredWith('button_label')
                 ->regex(self::URL_PATTERN),
+            Select::make('button_align')
+                ->label('Button alignment')
+                ->options(self::BUTTON_ALIGNMENTS)
+                ->default('left')
+                ->selectablePlaceholder(false),
         ];
     }
 
@@ -64,6 +73,7 @@ final class HeroBlock extends AbstractEmailBlock implements PlacesOfferedImages,
             'text' => ['nullable', 'string', 'max:500', self::PLAIN_TEXT_RULE],
             'button_label' => ['nullable', 'string', 'max:40', 'required_with:button_url', self::PLAIN_TEXT_RULE],
             'button_url' => ['nullable', 'string', 'max:2048', 'required_with:button_label', 'regex:'.self::URL_PATTERN],
+            'button_align' => ['nullable', 'in:'.implode(',', array_keys(self::BUTTON_ALIGNMENTS))],
         ];
     }
 
