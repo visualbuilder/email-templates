@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Visualbuilder\EmailTemplates\Blocks;
 
+use Closure;
 use Filament\Forms\Components\FileUpload;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Storage;
@@ -27,6 +28,22 @@ abstract class AbstractEmailBlock implements EmailBlockDefinition
 
     /** Data rule of a plain-text field (ProvidesDataRules): no HTML tag. */
     public const PLAIN_TEXT_RULE = 'not_regex:/<[^>]*>/';
+
+    /** @var (Closure(FileUpload, string): mixed)|null */
+    protected static ?Closure $configureImageUploadUsing = null;
+
+    /**
+     * Lets a host add to every block image upload, for example an action that picks a file
+     * from its own media library. The callback is given the upload field and its name. The
+     * field still stores a path on the block image disk, so whatever the host sets there must
+     * be a file on that disk. Null removes the callback.
+     *
+     * @param  (Closure(FileUpload, string): mixed)|null  $callback
+     */
+    public static function configureImageUploadUsing(?Closure $callback): void
+    {
+        self::$configureImageUploadUsing = $callback;
+    }
 
     /**
      * Data rules of rich text a host writes (ProvidesDataRules). A person types into an editor
@@ -219,13 +236,19 @@ abstract class AbstractEmailBlock implements EmailBlockDefinition
     /** Raster image upload (no SVG) stored with public visibility on the block image disk. */
     protected static function imageUpload(string $name): FileUpload
     {
-        return FileUpload::make($name)
+        $upload = FileUpload::make($name)
             ->image()
             ->acceptedFileTypes(['image/png', 'image/jpeg', 'image/gif', 'image/webp'])
             ->disk(static::imageDisk())
             ->visibility('public')
             ->directory(config('filament-email-templates.block_images'))
             ->maxSize(2048);
+
+        if (self::$configureImageUploadUsing !== null) {
+            (self::$configureImageUploadUsing)($upload, $name);
+        }
+
+        return $upload;
     }
 
     /** Rich text editor configured like the template body editor. */
