@@ -9,6 +9,6 @@
     <p style="margin: 0 0 10px 0; mso-line-height-rule: exactly; line-height: 28px;">{!! nl2br(e($block['text'])) !!}</p>
 @endif
 @if(filled($block['button_label'] ?? null) && filled($block['button_url'] ?? null))
-    @include('vb-email-templates::email.parts._block_button', ['theme' => $theme, 'label' => $block['button_label'], 'url' => $block['button_url'], 'align' => 'left'])
+    @include('vb-email-templates::email.parts._block_button', ['theme' => $theme, 'label' => $block['button_label'], 'url' => $block['button_url'], 'align' => in_array($block['button_align'] ?? null, ['center', 'right'], true) ? $block['button_align'] : 'left'])
 @endif
 @include('vb-email-templates::email.parts._block_close')

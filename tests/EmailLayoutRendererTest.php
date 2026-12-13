@@ -81,6 +81,24 @@ it('renders a hero with escaped plain fields, a public image URL and a button', 
         ->toContain('Book now');
 });
 
+it('places the hero button where the block says, and on the left when it does not say', function (?string $setting, string $expected) {
+    $html = layoutRenderer()->renderBlock('hero', array_filter([
+        'heading' => 'Book your assessment',
+        'button_label' => 'Book now',
+        'button_url' => 'https://example.com/book',
+        'button_align' => $setting,
+    ]), layoutModels());
+
+    expect($html)->toContain('<td align="'.$expected.'"')
+        ->toContain('href="https://example.com/book"');
+})->with([
+    'not set' => [null, 'left'],
+    'left' => ['left', 'left'],
+    'centre' => ['center', 'center'],
+    'right' => ['right', 'right'],
+    'not an alignment' => ['justify', 'left'],
+]);
+
 it('renders a hero without an image or button when they are empty', function () {
     $html = layoutRenderer()->renderBlock('hero', ['heading' => 'Just a heading'], null);
 

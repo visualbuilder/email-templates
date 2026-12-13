@@ -658,7 +658,7 @@ explicit background colours, so it holds up in Outlook and Gmail. The package sh
 | Name | Label | Fields |
 |---|---|---|
 | `rich_text` | Text | rich text |
-| `hero` | Hero | image + alt, heading, text, optional button |
+| `hero` | Hero | image + alt, heading, text, optional button with its alignment (left, centre, right) |
 | `two_column` | Two columns | image + alt and rich text per column; columns stack on narrow screens |
 | `columns` | Columns | two or three equal columns, each with picture, label, heading, text and link; an Image shape setting draws the pictures at one height |
 | `button` | Button | label, link, alignment (bulletproof button with VML for Outlook) |
