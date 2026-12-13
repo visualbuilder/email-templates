@@ -345,3 +345,85 @@ it('returns the six input values as previous, and a description per operation', 
         'Add block 2, Quote',
     ]);
 });
+
+it('places an offered image in a new hero, stored as the file upload keeps it', function () {
+    $result = templateOperations()->apply(templateState(['a' => textBlock()]), [
+        ['op' => 'add_block', 'position' => 2, 'type' => 'hero', 'data' => ['heading' => 'Welcome', 'image' => 'campaigns/7/hall.png', 'image_alt' => 'The hall']],
+    ], ['campaigns/7/hall.png']);
+
+    $data = array_values($result->state['layout'])[1]['data'];
+
+    expect(array_values($data['image']))->toBe(['campaigns/7/hall.png'])
+        ->and(Str::isUuid((string) array_key_first($data['image'])))->toBeTrue()
+        ->and($data['image_alt'])->toBe('The hall');
+});
+
+it('refuses an image that was not offered', function (string $image) {
+    templateOperations()->apply(templateState(['a' => textBlock()]), [
+        ['op' => 'add_block', 'position' => 2, 'type' => 'hero', 'data' => ['heading' => 'Welcome', 'image' => $image, 'image_alt' => 'X']],
+    ], ['campaigns/7/hall.png']);
+})->with(['https://example.com/x.png', 'campaigns/8/other.png', '../campaigns/7/hall.png'])
+    ->throws(InvalidTemplateOperation::class, 'one of the offered images');
+
+it('needs alt text with an offered image', function () {
+    templateOperations()->apply(templateState(['a' => textBlock()]), [
+        ['op' => 'add_block', 'position' => 2, 'type' => 'hero', 'data' => ['heading' => 'Welcome', 'image' => 'campaigns/7/hall.png']],
+    ], ['campaigns/7/hall.png']);
+})->throws(InvalidTemplateOperation::class, 'image_alt');
+
+it('adds an image block only with an offered image', function () {
+    $operation = ['op' => 'add_block', 'position' => 2, 'type' => 'image', 'data' => ['image' => 'campaigns/7/hall.png', 'alt' => 'The hall', 'placement' => 'banner']];
+
+    $result = templateOperations()->apply(templateState(['a' => textBlock()]), [$operation], ['campaigns/7/hall.png']);
+    $data = array_values($result->state['layout'])[1]['data'];
+
+    expect(array_values($data['image']))->toBe(['campaigns/7/hall.png'])
+        ->and($data['alt'])->toBe('The hall')
+        ->and($data['placement'])->toBe('banner');
+
+    expect(fn () => templateOperations()->apply(templateState(['a' => textBlock()]), [
+        ['op' => 'add_block', 'position' => 2, 'type' => 'image', 'data' => ['alt' => 'No picture']],
+    ], ['campaigns/7/hall.png']))->toThrow(InvalidTemplateOperation::class, 'image');
+});
+
+it('swaps a hero image for an offered one and keeps the old pair when none is given', function () {
+    $state = templateState([
+        'a' => ['type' => 'hero', 'data' => ['image' => ['f1' => 'blocks/hero.png'], 'image_alt' => 'A hall', 'heading' => 'Old']],
+    ]);
+
+    $swapped = templateOperations()->apply($state, [
+        ['op' => 'replace_block', 'position' => 1, 'type' => 'hero', 'data' => ['heading' => 'New', 'image' => 'campaigns/7/team.png', 'image_alt' => 'The team']],
+    ], ['campaigns/7/team.png']);
+
+    $kept = templateOperations()->apply($state, [
+        ['op' => 'replace_block', 'position' => 1, 'type' => 'hero', 'data' => ['heading' => 'New', 'image_alt' => 'Rewritten blind']],
+    ], ['campaigns/7/team.png']);
+
+    expect(array_values(array_values($swapped->state['layout'])[0]['data']['image']))->toBe(['campaigns/7/team.png'])
+        ->and(array_values($swapped->state['layout'])[0]['data']['image_alt'])->toBe('The team')
+        ->and(array_values($kept->state['layout'])[0]['data']['image'])->toBe(['f1' => 'blocks/hero.png'])
+        ->and(array_values($kept->state['layout'])[0]['data']['image_alt'])->toBe('A hall');
+});
+
+it('places an offered image in one column and keeps the other column\'s image', function () {
+    $state = templateState([
+        'a' => ['type' => 'columns', 'data' => ['items' => [
+            'i1' => ['image' => ['f1' => 'blocks/one.png'], 'image_alt' => 'One', 'heading' => 'Old one'],
+            'i2' => ['image' => ['f2' => 'blocks/two.png'], 'image_alt' => 'Two', 'heading' => 'Old two'],
+        ]]],
+    ]);
+
+    $result = templateOperations()->apply($state, [
+        ['op' => 'replace_block', 'position' => 1, 'type' => 'columns', 'data' => ['items' => [
+            ['heading' => 'New one'],
+            ['heading' => 'New two', 'image' => 'campaigns/7/team.png', 'image_alt' => 'The team'],
+        ]]],
+    ], ['campaigns/7/team.png']);
+
+    $items = array_values(array_values($result->state['layout'])[0]['data']['items']);
+
+    expect($items[0]['image'])->toBe(['f1' => 'blocks/one.png'])
+        ->and($items[0]['image_alt'])->toBe('One')
+        ->and(array_values($items[1]['image']))->toBe(['campaigns/7/team.png'])
+        ->and($items[1]['image_alt'])->toBe('The team');
+});

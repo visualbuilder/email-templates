@@ -11,6 +11,8 @@
     $accent = $theme['anchor_color'] ?? $textColor;
     $radius = ThemeDesign::radius($theme);
     $largeLabel = ($block['kicker_style'] ?? 'small') === 'large';
+    // A set shape crops every image to one height. Word-engine Outlook cannot crop, so it gets the image as uploaded.
+    $imageHeight = isset($block['image_ratio']) ? (int) round($column * $block['image_ratio']) : null;
 @endphp
 @include('vb-email-templates::email.parts._block_open', ['theme' => $theme, 'padding' => '20px 20px 10px 20px', 'align' => 'center'])
 <div style="font-size: 0; text-align: center;">
@@ -21,7 +23,10 @@
     <table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%">
         <tr>
             <td bgcolor="{{ $cellBg }}" valign="top" style="padding: 0 10px 20px 10px; background-color: {{ $cellBg }}; color: {{ $textColor }}; font-family: {{ ThemeDesign::font($theme) }}; font-size: 16px; font-weight: 400; mso-line-height-rule: exactly; line-height: 24px; text-align: left; word-wrap: break-word; word-break: break-word; overflow-wrap: anywhere;">
-                @if(filled($item['image']))
+                @if(filled($item['image']) && $imageHeight !== null)
+                    <!--[if mso]><img src="{{ $item['image'] }}" alt="{{ $item['image_alt'] }}" width="{{ $column }}" style="display: block; border: 0; margin: 0 0 14px 0;"><![endif]-->
+                    <!--[if !mso]><!--><img src="{{ $item['image'] }}" alt="{{ $item['image_alt'] }}" width="{{ $column }}" style="display: block; width: 100%; max-width: {{ $column }}px; height: {{ $imageHeight }}px; object-fit: cover; border: 0; margin: 0 0 14px 0;@if($radius > 0) border-radius: {{ $radius }}px;@endif"><!--<![endif]-->
+                @elseif(filled($item['image']))
                     <img src="{{ $item['image'] }}" alt="{{ $item['image_alt'] }}" width="{{ $column }}" style="display: block; width: 100%; max-width: {{ $column }}px; height: auto; border: 0; margin: 0 0 14px 0;@if($radius > 0) border-radius: {{ $radius }}px;@endif">
                 @endif
                 @if(filled($item['kicker']))

@@ -64,3 +64,15 @@ it('has a rule or a lock for every field of a repeater item', function (string $
     'columns' => ['columns', ['image', 'image_alt', 'kicker', 'heading', 'text', 'link_label', 'link_url']],
     'event_list' => ['event_list', ['day', 'month', 'title', 'text', 'link_label', 'link_url']],
 ]);
+
+it('lists the image block and the image keys only when there are images to place', function () {
+    $without = collect(app(EmailBlockCatalogue::class)->describe())->keyBy('type');
+    $with = collect(app(EmailBlockCatalogue::class)->describe(withOfferedImages: true))->keyBy('type');
+
+    expect($without->has('image'))->toBeFalse()
+        ->and($without['hero']['fields'])->not->toHaveKey('image')
+        ->and($with['image']['fields']['image'])->toBe(['required', 'string'])
+        ->and($with['image']['fields'])->toHaveKey('alt')
+        ->and($with['hero']['fields']['image'])->toBe(['nullable', 'string'])
+        ->and($with['columns']['fields'])->toHaveKeys(['items.*.image', 'items.*.image_alt']);
+});

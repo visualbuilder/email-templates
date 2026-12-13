@@ -660,7 +660,7 @@ explicit background colours, so it holds up in Outlook and Gmail. The package sh
 | `rich_text` | Text | rich text |
 | `hero` | Hero | image + alt, heading, text, optional button |
 | `two_column` | Two columns | image + alt and rich text per column; columns stack on narrow screens |
-| `columns` | Columns | two or three equal columns, each with picture, label, heading, text and link |
+| `columns` | Columns | two or three equal columns, each with picture, label, heading, text and link; an Image shape setting draws the pictures at one height |
 | `button` | Button | label, link, alignment (bulletproof button with VML for Outlook) |
 | `image` | Image | image, alt text, optional link, placement (in the content area, banner across the content column, banner overlapping the header band, or banner across the full width of the window) |
 | `card` | Card | a callout panel with a small picture, heading, text and button |
@@ -848,6 +848,23 @@ A class whose `name()` matches a package block replaces it in the same menu posi
 
 If your `_support_block.blade.php` override is a fragment without its own `<tr><td>` wrapper, override
 `email/parts/_support_block_standalone.blade.php` to wrap it for block mode.
+
+### Writing a template from a host
+
+A host (an assistant, an importer) can change a template form's state without the form. `TemplateFormOperations::apply($state, $operations)` sets the subject, preheader, title or subtitle and adds, replaces, moves or removes blocks, validating each block with its `ProvidesDataRules` rules. It saves nothing: put the returned state into your form. `EmailBlockCatalogue::describe()` lists the block types and field rules a host may write.
+
+A host cannot set a block's image, with one exception. Pass a list of **offered images**, paths of files already on the block image disk, as the third argument, and a block that implements `PlacesOfferedImages` (Image, Hero, Card, Columns) may be given one of them with its alt text:
+
+```php
+$result = app(TemplateFormOperations::class)->apply($state, [
+    ['op' => 'add_block', 'position' => 1, 'type' => 'image', 'data' => [
+        'image' => 'media/campaigns/42/team-photo.png',
+        'alt' => 'The team at the January open day',
+    ]],
+], offeredImages: ['media/campaigns/42/team-photo.png']);
+```
+
+Any other value in an image key, a web address included, is refused. The Image block can only be added with an offered image. A replaced block of the same type keeps its image when none is given. `EmailBlockCatalogue::describe(withOfferedImages: true)` adds the image keys, and the Image block, to the list.
 
 ### Translations
 
