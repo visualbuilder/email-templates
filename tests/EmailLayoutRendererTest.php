@@ -267,3 +267,21 @@ it('resolves the block image disk from config, then the Filament default, then p
     config(['filament.default_filesystem_disk' => null]);
     expect(AbstractEmailBlock::imageDisk())->toBe('public');
 });
+
+it('draws the column images at one height when a shape is set, and as uploaded for Outlook', function () {
+    $items = [
+        ['image' => 'https://cdn.example.com/tall.png', 'image_alt' => 'Tall', 'heading' => 'One'],
+        ['image' => 'https://cdn.example.com/wide.png', 'image_alt' => 'Wide', 'heading' => 'Two'],
+    ];
+
+    $natural = layoutRenderer()->renderBlock('columns', ['items' => $items], null);
+    $square = layoutRenderer()->renderBlock('columns', ['items' => $items, 'image_shape' => 'square'], null);
+    $unknown = layoutRenderer()->renderBlock('columns', ['items' => $items, 'image_shape' => 'circle'], null);
+
+    // 600px content width: two columns of 260px.
+    expect($natural)->toContain('height: auto')->not->toContain('object-fit')
+        ->and($unknown)->not->toContain('object-fit')
+        ->and(substr_count($square, 'height: 260px; object-fit: cover'))->toBe(2)
+        ->and(substr_count($square, '<!--[if mso]><img src="https://cdn.example.com/'))->toBe(2)
+        ->and($square)->not->toContain('height: auto');
+});

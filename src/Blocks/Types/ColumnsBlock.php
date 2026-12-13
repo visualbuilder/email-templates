@@ -11,18 +11,29 @@ use Filament\Forms\Components\TextInput;
 use Filament\Support\Icons\Heroicon;
 use Visualbuilder\EmailTemplates\Blocks\AbstractEmailBlock;
 use Visualbuilder\EmailTemplates\Blocks\BlockRenderContext;
+use Visualbuilder\EmailTemplates\Blocks\Contracts\PlacesOfferedImages;
 use Visualbuilder\EmailTemplates\Blocks\Contracts\ProvidesDataRules;
 
 /**
  * Two or three equal columns side by side, each with an optional picture, a short label, a
  * heading, text and a link. The columns stack on a narrow screen.
  */
-final class ColumnsBlock extends AbstractEmailBlock implements ProvidesDataRules
+final class ColumnsBlock extends AbstractEmailBlock implements PlacesOfferedImages, ProvidesDataRules
 {
     public const MAX_COLUMNS = 3;
 
     /** How the short label above each heading is drawn. */
     public const LABEL_STYLES = ['small' => 'Small capitals', 'large' => 'Large, for step numbers'];
+
+    /**
+     * The shape every column's image is drawn in, so pictures of different proportions line
+     * up: height as a fraction of the column width, cropped around the centre. Classic Outlook
+     * on Windows cannot crop, and shows each image as uploaded.
+     */
+    public const IMAGE_SHAPES = ['natural' => 'As uploaded', 'landscape' => 'Same height, landscape', 'square' => 'Same height, square'];
+
+    /** @var array<string, float> */
+    private const IMAGE_SHAPE_RATIOS = ['landscape' => 2 / 3, 'square' => 1.0];
 
     public function name(): string
     {
@@ -81,6 +92,11 @@ final class ColumnsBlock extends AbstractEmailBlock implements ProvidesDataRules
                 ->options(self::LABEL_STYLES)
                 ->default('small')
                 ->selectablePlaceholder(false),
+            Select::make('image_shape')
+                ->label('Image shape')
+                ->options(self::IMAGE_SHAPES)
+                ->default('natural')
+                ->selectablePlaceholder(false),
         ];
     }
 
@@ -94,6 +110,7 @@ final class ColumnsBlock extends AbstractEmailBlock implements ProvidesDataRules
             'items.*.link_label' => ['nullable', 'string', 'max:40', 'required_with:items.*.link_url', self::PLAIN_TEXT_RULE],
             'items.*.link_url' => ['nullable', 'string', 'max:2048', 'required_with:items.*.link_label', 'regex:'.self::URL_PATTERN],
             'kicker_style' => ['nullable', 'in:'.implode(',', array_keys(self::LABEL_STYLES))],
+            'image_shape' => ['nullable', 'in:'.implode(',', array_keys(self::IMAGE_SHAPES))],
         ];
     }
 
@@ -105,6 +122,16 @@ final class ColumnsBlock extends AbstractEmailBlock implements ProvidesDataRules
     public function hostLockedFields(): array
     {
         return ['items.*.image', 'items.*.image_alt'];
+    }
+
+    public function offeredImageFields(): array
+    {
+        return ['items.*.image' => 'items.*.image_alt'];
+    }
+
+    public function requiresImage(): bool
+    {
+        return false;
     }
 
     public function summary(array $data): ?string
@@ -120,6 +147,7 @@ final class ColumnsBlock extends AbstractEmailBlock implements ProvidesDataRules
     {
         $data = parent::prepare($data, $context);
         $data['kicker_style'] = isset(self::LABEL_STYLES[$data['kicker_style'] ?? '']) ? $data['kicker_style'] : 'small';
+        $data['image_ratio'] = self::IMAGE_SHAPE_RATIOS[$data['image_shape'] ?? ''] ?? null;
         $data['items'] = array_map(fn (array $item): array => [
             'image' => static::imageUrl($item['image'] ?? null),
             'image_alt' => (string) ($item['image_alt'] ?? ''),

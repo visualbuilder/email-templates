@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace Visualbuilder\EmailTemplates\Operations;
 
+use Closure;
 use Illuminate\Contracts\Validation\Factory;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use Visualbuilder\EmailTemplates\Blocks\AbstractEmailBlock;
 use Visualbuilder\EmailTemplates\Blocks\Contracts\EmailBlockDefinition;
+use Visualbuilder\EmailTemplates\Blocks\Contracts\PlacesOfferedImages;
 use Visualbuilder\EmailTemplates\Blocks\Contracts\ProvidesDataRules;
 use Visualbuilder\EmailTemplates\Blocks\EmailBlockRegistry;
+use Visualbuilder\EmailTemplates\Blocks\OfferedImageRules;
 
 /**
  * Changes to a template form's state, for a host that writes them without the form: set the
@@ -19,6 +22,10 @@ use Visualbuilder\EmailTemplates\Blocks\EmailBlockRegistry;
  * It works on the form state only and saves nothing. The host puts the returned state into its
  * form, and the person saves as usual. Block data is validated with the block's own
  * ProvidesDataRules rules, because the form's rules exist only as Filament components.
+ *
+ * A host cannot set an image, with one exception: apply() takes a list of offered images,
+ * paths of files already on the block image disk, and a block that PlacesOfferedImages may be
+ * given one of those. Anything else in an image key is refused.
  */
 final class TemplateFormOperations
 {
@@ -54,10 +61,11 @@ final class TemplateFormOperations
      *
      * @param  array<string, mixed>  $state  Form state; reads subject, preheader, title, subtitle, layout, use_layout.
      * @param  list<array<string, mixed>>  $operations
+     * @param  list<string>  $offeredImages  Paths on the block image disk a block's image may be set to.
      *
      * @throws InvalidTemplateOperation on the first invalid operation; nothing is applied.
      */
-    public function apply(array $state, array $operations): TemplateOperationResult
+    public function apply(array $state, array $operations, array $offeredImages = []): TemplateOperationResult
     {
         $previous = [];
 
@@ -65,6 +73,7 @@ final class TemplateFormOperations
             $previous[$key] = $state[$key] ?? null;
         }
 
+        $offeredImages = array_values(array_filter($offeredImages, fn (mixed $path): bool => is_string($path) && $path !== ''));
         $working = $state;
         $descriptions = [];
 
@@ -75,8 +84,8 @@ final class TemplateFormOperations
 
             $descriptions[] = match ($op) {
                 'set_field' => $this->setField($working, $operation, $number),
-                'add_block' => $this->addBlock($working, $operation, $number),
-                'replace_block' => $this->replaceBlock($working, $operation, $number),
+                'add_block' => $this->addBlock($working, $operation, $number, $offeredImages),
+                'replace_block' => $this->replaceBlock($working, $operation, $number, $offeredImages),
                 'move_block' => $this->moveBlock($working, $operation, $number),
                 'remove_block' => $this->removeBlock($working, $operation, $number),
                 default => throw InvalidTemplateOperation::forOperation($number, "Unknown operation \"{$op}\"."),
@@ -110,8 +119,9 @@ final class TemplateFormOperations
     /**
      * @param  array<string, mixed>  $state
      * @param  array<string, mixed>  $operation
+     * @param  list<string>  $offeredImages
      */
-    private function addBlock(array &$state, array $operation, int $number): string
+    private function addBlock(array &$state, array $operation, int $number, array $offeredImages): string
     {
         $layout = $this->layout($state);
         $max = count($layout) + 1;
@@ -121,8 +131,8 @@ final class TemplateFormOperations
             throw InvalidTemplateOperation::forOperation($number, 'Position '.$this->shown($operation['position'] ?? null)." is outside 1 to {$max}.");
         }
 
-        $definition = $this->editableBlock($operation['type'] ?? null, $number);
-        $data = $this->blockData($definition, $operation['data'] ?? [], $number);
+        $definition = $this->editableBlock($operation['type'] ?? null, $number, $offeredImages);
+        $data = $this->blockData($definition, $operation['data'] ?? [], $number, $offeredImages);
 
         $this->putLayout($state, $this->insert($layout, $position, ['type' => $definition->name(), 'data' => $data]));
 
@@ -135,22 +145,26 @@ final class TemplateFormOperations
      *
      * @param  array<string, mixed>  $state
      * @param  array<string, mixed>  $operation
+     * @param  list<string>  $offeredImages
      */
-    private function replaceBlock(array &$state, array $operation, int $number): string
+    private function replaceBlock(array &$state, array $operation, int $number, array $offeredImages): string
     {
         $layout = $this->layout($state);
         $position = $this->existingPosition($operation['position'] ?? null, $layout, $number);
-        $definition = $this->editableBlock($operation['type'] ?? null, $number);
-        $data = $this->blockData($definition, $operation['data'] ?? [], $number);
 
         $old = array_values($layout)[$position - 1];
         $oldData = is_array($old) && is_array($old['data'] ?? null) ? $old['data'] : [];
+        $sameType = is_array($old) && ($old['type'] ?? null) === ($operation['type'] ?? null);
+
+        // A replaced block of the same type keeps its image, so it needs no offered one.
+        $definition = $this->editableBlock($operation['type'] ?? null, $number, $offeredImages, hasImage: $sameType && $this->hasImage($oldData));
+        $data = $this->blockData($definition, $operation['data'] ?? [], $number, $offeredImages, imageKept: $sameType && $this->hasImage($oldData));
 
         if (array_key_exists('band', $oldData)) {
             $data['band'] = $oldData['band'];
         }
 
-        if (is_array($old) && ($old['type'] ?? null) === $definition->name()) {
+        if ($sameType) {
             $data = $this->keepLockedFields($definition, $data, $oldData);
         }
 
@@ -277,12 +291,17 @@ final class TemplateFormOperations
         return is_scalar($value) ? (string) $value : '';
     }
 
-    private function editableBlock(mixed $type, int $number): EmailBlockDefinition&ProvidesDataRules
+    /**
+     * @param  list<string>  $offeredImages
+     */
+    private function editableBlock(mixed $type, int $number, array $offeredImages, bool $hasImage = false): EmailBlockDefinition&ProvidesDataRules
     {
         $type = is_string($type) ? $type : '';
         $definition = $this->registry->body()[$type] ?? null;
 
-        if (! $definition instanceof ProvidesDataRules) {
+        $needsAnImage = $definition instanceof PlacesOfferedImages && $definition->requiresImage() && $offeredImages === [] && ! $hasImage;
+
+        if (! $definition instanceof ProvidesDataRules || $needsAnImage) {
             throw InvalidTemplateOperation::forOperation($number, "Block type \"{$type}\" cannot be added or replaced.");
         }
 
@@ -293,12 +312,31 @@ final class TemplateFormOperations
      * The operation's data, validated and reduced to the keys the block's rules name. A locked
      * key is dropped first, and each repeater list is keyed by UUID as the form keeps it.
      *
+     * With offered images, an image key may name one of them and its alt text comes with it;
+     * the image is stored as the form's file upload keeps it, keyed by UUID.
+     *
+     * @param  list<string>  $offeredImages
+     * @param  bool  $imageKept  The block replaces one of its type that has an image, which it keeps when none is given.
      * @return array<string, mixed>
      */
-    private function blockData(EmailBlockDefinition&ProvidesDataRules $definition, mixed $data, int $number): array
+    private function blockData(EmailBlockDefinition&ProvidesDataRules $definition, mixed $data, int $number, array $offeredImages = [], bool $imageKept = false): array
     {
         $data = is_array($data) ? $data : [];
         $rules = $definition->dataRules();
+        $imageFields = $offeredImages !== [] && $definition instanceof PlacesOfferedImages ? $definition->offeredImageFields() : [];
+
+        if ($imageFields !== []) {
+            $offered = function (string $attribute, mixed $value, Closure $fail) use ($offeredImages): void {
+                if (! in_array($value, $offeredImages, true)) {
+                    $fail('The :attribute field must be the path of one of the offered images.');
+                }
+            };
+
+            foreach (OfferedImageRules::for($definition, $definition->requiresImage() && ! $imageKept) as $key => $keyRules) {
+                $rules[$key] = isset($imageFields[$key]) ? [...$keyRules, $offered] : $keyRules;
+            }
+        }
+
         $repeaters = $definition->repeaterFields();
         $ruleKeys = array_keys($rules);
 
@@ -323,6 +361,8 @@ final class TemplateFormOperations
 
         $this->validate($data, $rules, $number);
 
+        $data = $this->storeImages($data, $imageFields);
+
         foreach ($repeaters as $field) {
             if (is_array($data[$field] ?? null)) {
                 $data[$field] = collect($data[$field])
@@ -335,8 +375,60 @@ final class TemplateFormOperations
     }
 
     /**
+     * Each offered image as the form's file upload keeps a stored file, keyed by UUID. A block or
+     * item given no image loses its alt text too, so a same-type replace keeps the old pair.
+     *
+     * @param  array<string, mixed>  $data
+     * @param  array<string, string>  $imageFields
+     * @return array<string, mixed>
+     */
+    private function storeImages(array $data, array $imageFields): array
+    {
+        $store = function (array $values, string $image, string $alt): array {
+            if (is_string($values[$image] ?? null) && $values[$image] !== '') {
+                $values[$image] = [(string) Str::uuid() => $values[$image]];
+            } else {
+                unset($values[$image], $values[$alt]);
+            }
+
+            return $values;
+        };
+
+        foreach ($imageFields as $image => $alt) {
+            if (! str_contains($image, '.*.')) {
+                $data = $store($data, $image, $alt);
+
+                continue;
+            }
+
+            [$field, $imageKey] = explode('.*.', $image, 2);
+            $altKey = Str::after($alt, '.*.');
+
+            if (is_array($data[$field] ?? null)) {
+                $data[$field] = array_map(
+                    fn (mixed $item): mixed => is_array($item) ? $store($item, $imageKey, $altKey) : $item,
+                    $data[$field],
+                );
+            }
+        }
+
+        return $data;
+    }
+
+    /**
+     * Whether a block's data holds an image in any of its top-level image keys.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function hasImage(array $data): bool
+    {
+        return filled($data['image'] ?? null);
+    }
+
+    /**
      * The values a host cannot set, copied from the replaced block of the same type: a top-level
-     * key as it is, and a repeater item key from the old item in the same place.
+     * key as it is, and a repeater item key from the old item in the same place. A value the
+     * host was allowed to set, an offered image and its alt text, is not overwritten.
      *
      * @param  array<string, mixed>  $data
      * @param  array<string, mixed>  $oldData
@@ -346,7 +438,7 @@ final class TemplateFormOperations
     {
         foreach ($definition->hostLockedFields() as $locked) {
             if (! str_contains($locked, '.*.')) {
-                if (array_key_exists($locked, $oldData)) {
+                if (array_key_exists($locked, $oldData) && blank($data[$locked] ?? null)) {
                     $data[$locked] = $oldData[$locked];
                 }
 
@@ -364,7 +456,7 @@ final class TemplateFormOperations
             foreach (array_keys($data[$field]) as $index => $key) {
                 $oldItem = $oldItems[$index] ?? null;
 
-                if (is_array($data[$field][$key]) && is_array($oldItem) && array_key_exists($itemKey, $oldItem)) {
+                if (is_array($data[$field][$key]) && is_array($oldItem) && array_key_exists($itemKey, $oldItem) && blank($data[$field][$key][$itemKey] ?? null)) {
                     $data[$field][$key][$itemKey] = $oldItem[$itemKey];
                 }
             }

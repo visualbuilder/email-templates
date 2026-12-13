@@ -9,13 +9,14 @@ use Filament\Forms\Components\TextInput;
 use Filament\Support\Icons\Heroicon;
 use Visualbuilder\EmailTemplates\Blocks\AbstractEmailBlock;
 use Visualbuilder\EmailTemplates\Blocks\BlockRenderContext;
+use Visualbuilder\EmailTemplates\Blocks\Contracts\PlacesOfferedImages;
 use Visualbuilder\EmailTemplates\Blocks\Contracts\ProvidesDataRules;
 
 /**
  * A panel of the callout colour with an optional small picture beside a heading, text and a
  * button: event details, a product update, a "need help" note.
  */
-final class CardBlock extends AbstractEmailBlock implements ProvidesDataRules
+final class CardBlock extends AbstractEmailBlock implements PlacesOfferedImages, ProvidesDataRules
 {
     public function name(): string
     {
@@ -78,6 +79,16 @@ final class CardBlock extends AbstractEmailBlock implements ProvidesDataRules
     public function hostLockedFields(): array
     {
         return ['image', 'image_alt'];
+    }
+
+    public function offeredImageFields(): array
+    {
+        return ['image' => 'image_alt'];
+    }
+
+    public function requiresImage(): bool
+    {
+        return false;
     }
 
     public function summary(array $data): ?string

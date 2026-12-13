@@ -10,12 +10,14 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
 use Visualbuilder\EmailTemplates\Blocks\AbstractEmailBlock;
 use Visualbuilder\EmailTemplates\Blocks\BlockRenderContext;
+use Visualbuilder\EmailTemplates\Blocks\Contracts\PlacesOfferedImages;
+use Visualbuilder\EmailTemplates\Blocks\Contracts\ProvidesDataRules;
 
 /**
  * A picture. In the content area by default; a banner placement draws it edge to edge of the
  * content column on the header colour, for a theme header.
  */
-final class ImageBlock extends AbstractEmailBlock
+final class ImageBlock extends AbstractEmailBlock implements PlacesOfferedImages, ProvidesDataRules
 {
     /** Inside the padded content area, on the content colour. */
     public const PLACEMENT_CONTENT = 'content';
@@ -110,6 +112,35 @@ final class ImageBlock extends AbstractEmailBlock
         $data['band_ends_at'] = self::bandEndsAt($data['band_ends_at'] ?? null);
 
         return $data;
+    }
+
+    public function dataRules(): array
+    {
+        return [
+            'link_url' => ['nullable', 'string', 'max:2048', 'regex:'.self::URL_PATTERN],
+            'placement' => ['nullable', 'in:'.implode(',', array_keys(self::PLACEMENTS))],
+            'band_ends_at' => ['nullable', 'numeric', 'min:0', 'max:100'],
+        ];
+    }
+
+    public function repeaterFields(): array
+    {
+        return [];
+    }
+
+    public function hostLockedFields(): array
+    {
+        return ['image', 'alt'];
+    }
+
+    public function offeredImageFields(): array
+    {
+        return ['image' => 'alt'];
+    }
+
+    public function requiresImage(): bool
+    {
+        return true;
     }
 
     public function summary(array $data): ?string

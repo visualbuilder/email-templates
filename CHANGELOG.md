@@ -2,6 +2,14 @@
 
 All notable changes to `email-templates` will be documented in this file
 
+## 5.16.0 - 2026-12-13
+
+### Added
+- **Offered images for hosts.** `TemplateFormOperations::apply()` takes a third argument, a list of paths of files already on the block image disk. A block that implements the new `PlacesOfferedImages` contract (Image, Hero, Card, Columns) may have its image set to one of them, with its alt text, which is then required. Any other value in an image key is refused. Without the list nothing changes: a host still cannot set an image, and a replaced block of the same type keeps its own.
+- The Image block implements `ProvidesDataRules`, so a host can add or replace one, but only with an offered image (or, on a same-type replace, the image the block already has).
+- `EmailBlockCatalogue::describe(withOfferedImages: true)` lists the image and alt text keys, and the Image block.
+- **Columns: Image shape.** "Same height, landscape" and "Same height, square" draw every column's image at one height, cropped around the centre, so pictures of different proportions line up. The default, "As uploaded", is the behaviour until now. Classic Outlook on Windows cannot crop and shows each image as uploaded. A host can set it as `image_shape` (`natural`, `landscape`, `square`).
+
 ## 5.15.0 - 2026-12-12
 
 ### Added

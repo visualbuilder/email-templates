@@ -8,9 +8,10 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Support\Icons\Heroicon;
 use Visualbuilder\EmailTemplates\Blocks\AbstractEmailBlock;
+use Visualbuilder\EmailTemplates\Blocks\Contracts\PlacesOfferedImages;
 use Visualbuilder\EmailTemplates\Blocks\Contracts\ProvidesDataRules;
 
-final class HeroBlock extends AbstractEmailBlock implements ProvidesDataRules
+final class HeroBlock extends AbstractEmailBlock implements PlacesOfferedImages, ProvidesDataRules
 {
     public function name(): string
     {
@@ -74,6 +75,16 @@ final class HeroBlock extends AbstractEmailBlock implements ProvidesDataRules
     public function hostLockedFields(): array
     {
         return ['image', 'image_alt'];
+    }
+
+    public function offeredImageFields(): array
+    {
+        return ['image' => 'image_alt'];
+    }
+
+    public function requiresImage(): bool
+    {
+        return false;
     }
 
     public function summary(array $data): ?string
