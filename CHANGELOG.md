@@ -2,6 +2,11 @@
 
 All notable changes to `email-templates` will be documented in this file
 
+## 5.18.0 - 2026-12-13
+
+### Added
+- **Host hook for block image uploads.** `AbstractEmailBlock::configureImageUploadUsing()` takes a callback that is given every block image upload field and its name, so a host can add to it, for example an action that picks a file from its own media library. Without a callback the field is as before.
+
 ## 5.17.0 - 2026-12-13
 
 ### Added

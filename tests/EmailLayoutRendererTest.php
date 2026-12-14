@@ -1,5 +1,6 @@
 <?php
 
+use Filament\Forms\Components\FileUpload;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
@@ -284,6 +285,30 @@ it('resolves the block image disk from config, then the Filament default, then p
 
     config(['filament.default_filesystem_disk' => null]);
     expect(AbstractEmailBlock::imageDisk())->toBe('public');
+});
+
+it('passes every block image upload to the host callback, and leaves it alone without one', function () {
+    $seen = [];
+    AbstractEmailBlock::configureImageUploadUsing(function (FileUpload $upload, string $name) use (&$seen): void {
+        $seen[] = $name;
+        $upload->maxSize(512);
+    });
+
+    try {
+        $registry = app(EmailBlockRegistry::class);
+        $hero = collect($registry->get('hero')->schema())->first(fn ($field) => $field instanceof FileUpload);
+        $registry->get('two_column')->schema();
+
+        expect($hero->getMaxSize())->toBe(512)
+            ->and($seen)->toBe(['image', 'left_image', 'right_image']);
+    } finally {
+        AbstractEmailBlock::configureImageUploadUsing(null);
+    }
+
+    $seen = [];
+    app(EmailBlockRegistry::class)->get('hero')->schema();
+
+    expect($seen)->toBe([]);
 });
 
 it('draws the column images at one height when a shape is set, and as uploaded for Outlook', function () {

@@ -777,6 +777,21 @@ fetch them, so use a disk with public URLs:
 'blocks_table_name' => 'vb_email_blocks',
 ```
 
+A host can add to every block image upload, for example an action that picks a file from its own media library. Call
+this once, in a service provider:
+
+```php
+use Filament\Forms\Components\FileUpload;
+use Visualbuilder\EmailTemplates\Blocks\AbstractEmailBlock;
+
+AbstractEmailBlock::configureImageUploadUsing(function (FileUpload $upload, string $name): void {
+    $upload->hintAction(MyLibraryAction::make());
+});
+```
+
+The field still stores a path on the block image disk, so an action that sets it must first put the file on that disk
+and then set the state as the upload does: `[Str::uuid()->toString() => $path]`.
+
 Upgrading an existing installation: add a nullable JSON `layout` column to the templates table and create the blocks
 table (stubs: `database/migrations/add_layout_to_email_templates_table.php.stub` and
 `create_email_blocks_table.php.stub`). If you published the config, copy the new keys above plus `navigation.blocks`
