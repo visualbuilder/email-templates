@@ -22,6 +22,16 @@
             null,
         );
         $html = $part === 'header' ? $frame['headerBlocks'] : $frame['footerBlocks'];
+
+        // Tokens in the theme's blocks (##config.…##, ##user.…##) are filled from the sample models, as the
+        // preview and a send fill them. The blocks are still drawn as a form preview (no models above), so
+        // an empty title keeps its "Email title" placeholder.
+        if (is_string($html) && str_contains($html, '##')) {
+            $html = \Visualbuilder\EmailTemplates\Facades\TokenHelper::replace(
+                $html,
+                \Visualbuilder\EmailTemplates\Models\EmailTemplate::createEmailPreviewData(),
+            );
+        }
     }
 
     // Sandboxed like a block preview: the theme's blocks hold editor content. Blade escapes it into srcdoc.

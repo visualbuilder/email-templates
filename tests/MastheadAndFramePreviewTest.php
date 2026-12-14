@@ -90,6 +90,17 @@ it('shows the theme header and footer round the block list on the edit page', fu
         ->assertSee('1 Example Street');
 });
 
+it('fills tokens in the theme header and footer on the edit page', function () {
+    config(['app.name' => 'Token Check Ltd']);
+    $template = mastheadTemplate(mastheadTheme([
+        'footer_layout' => [['type' => 'rich_text', 'data' => ['content' => '<p>Registered name: ##config.app.name##</p>']]],
+    ]));
+
+    livewire(EditEmailTemplate::class, ['record' => $template->getRouteKey()])
+        ->assertSee('Registered name: Token Check Ltd')
+        ->assertDontSee('##config.app.name##');
+});
+
 it('follows the title, the subtitle and the theme typed into the form', function () {
     $template = mastheadTemplate(mastheadTheme());
     $other = mastheadTheme([
