@@ -2,6 +2,11 @@
 
 All notable changes to `email-templates` will be documented in this file
 
+## 5.18.1 - 2026-12-14
+
+### Fixed
+- **The header and footer shown round the block list on the template edit page showed tokens as text.** A theme footer holding `##config.company.legal_name##` showed that code under "Footer, from the theme", where the preview and a send show the value. The edit page now fills tokens there from the sample models, as the theme preview does since 5.12.1. An empty title still shows its "Email title" placeholder.
+
 ## 5.18.0 - 2026-12-13
 
 ### Added
