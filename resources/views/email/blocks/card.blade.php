@@ -16,7 +16,7 @@
     }
     $radius = ThemeDesign::radius($theme);
     $hasButton = filled($block['button_label'] ?? null) && filled($block['button_url'] ?? null);
-    // The button sits on the panel, so it is drawn against the panel colour.
+    // With Theme default the button sits on the panel, so it is drawn against the panel colour.
     $panelTheme = ThemeDesign::onBand([...$theme, 'callout_bg_color' => $panelBg, 'callout_color' => $panelText], 'callout');
 @endphp
 @include('vb-email-templates::email.parts._block_open', ['theme' => $theme, 'padding' => '20px 30px 20px 30px'])
@@ -33,6 +33,7 @@
                 <p style="margin: 0; color: {{ $panelText }};">{!! nl2br(e($block['text'])) !!}</p>
             @endif
             @if($hasButton)
+                {{-- A chosen button colour takes its palette from the email's theme ($theme), is not inverted on a matching panel, and Theme default keeps $panelTheme. --}}
                 @include('vb-email-templates::email.parts._block_button', ['theme' => ThemeDesign::withButtonColours($panelTheme, ThemeDesign::buttonColours($theme, $block['button_colour'] ?? null, $block['button_custom_colour'] ?? null)), 'label' => $block['button_label'], 'url' => $block['button_url'], 'align' => 'left'])
             @endif
         </td>
