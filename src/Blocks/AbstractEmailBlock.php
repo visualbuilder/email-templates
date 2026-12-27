@@ -5,7 +5,11 @@ declare(strict_types=1);
 namespace Visualbuilder\EmailTemplates\Blocks;
 
 use Closure;
+use Filament\Forms\Components\ColorPicker;
+use Filament\Forms\Components\Field;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Select;
+use Filament\Schemas\Components\Utilities\Get;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -249,6 +253,42 @@ abstract class AbstractEmailBlock implements EmailBlockDefinition
         }
 
         return $upload;
+    }
+
+    /**
+     * Button colour choice and its custom colour picker, shared by the blocks that draw a button.
+     *
+     * @return list<Field>
+     */
+    protected static function buttonColourFields(): array
+    {
+        return [
+            Select::make('button_colour')
+                ->label('Button colour')
+                ->options(ThemeDesign::BUTTON_COLOURS)
+                ->default('theme')
+                ->selectablePlaceholder(false)
+                ->live(),
+            ColorPicker::make('button_custom_colour')
+                ->label('Custom button colour')
+                ->hexColor()
+                ->regex(ThemeDesign::BUTTON_HEX_PATTERN)
+                ->required()
+                ->visible(fn (Get $get): bool => $get('button_colour') === 'custom'),
+        ];
+    }
+
+    /**
+     * Data rules for the fields of buttonColourFields().
+     *
+     * @return array<string, list<string>>
+     */
+    protected static function buttonColourRules(): array
+    {
+        return [
+            'button_colour' => ['nullable', 'in:'.implode(',', array_keys(ThemeDesign::BUTTON_COLOURS))],
+            'button_custom_colour' => ['nullable', 'required_if:button_colour,custom', 'regex:'.ThemeDesign::BUTTON_HEX_PATTERN],
+        ];
     }
 
     /** Rich text editor configured like the template body editor. */

@@ -2,6 +2,11 @@
 
 All notable changes to `email-templates` will be documented in this file
 
+## 5.19.0 - 2026-12-27
+
+### Added
+- **Button colour on the Button, Hero and Card blocks.** A Button colour choice: Theme default (as before, and what every existing block keeps), the theme's header, callout or footer colour, or Custom with a colour picker (six-digit hex). The label is white or black, whichever contrasts more, so it always meets WCAG AA. It is a data rule too (button_colour, button_custom_colour), so a host writing a template through TemplateFormOperations can set it. A value that is not a choice or a six-digit hex is refused, and is ignored at render.
+
 ## 5.18.1 - 2026-12-14
 
 ### Fixed

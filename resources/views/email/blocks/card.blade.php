@@ -33,7 +33,7 @@
                 <p style="margin: 0; color: {{ $panelText }};">{!! nl2br(e($block['text'])) !!}</p>
             @endif
             @if($hasButton)
-                @include('vb-email-templates::email.parts._block_button', ['theme' => $panelTheme, 'label' => $block['button_label'], 'url' => $block['button_url'], 'align' => 'left'])
+                @include('vb-email-templates::email.parts._block_button', ['theme' => ThemeDesign::withButtonColours($panelTheme, ThemeDesign::buttonColours($theme, $block['button_colour'] ?? null, $block['button_custom_colour'] ?? null)), 'label' => $block['button_label'], 'url' => $block['button_url'], 'align' => 'left'])
             @endif
         </td>
     </tr>
