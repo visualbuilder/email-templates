@@ -179,3 +179,16 @@ it('refuses a host button colour that is not valid', function (array $invalid) {
     [['button_colour' => 'custom']],
     [['button_colour' => 'pink']],
 ]);
+
+it('applies the button colour rules to the hero and card blocks', function (string $type) {
+    $apply = fn (array $extra) => app(TemplateFormOperations::class)->apply(
+        buttonColourState(),
+        [['op' => 'add_block', 'position' => 1, 'type' => $type, 'data' => [...buttonColourBase($type), ...$extra]]],
+    );
+    $valid = ['button_colour' => 'custom', 'button_custom_colour' => '#0B3D91'];
+
+    expect(array_values($apply($valid)->state['layout'])[0]['data'])->toBe([...buttonColourBase($type), ...$valid])
+        ->and(fn () => $apply(['button_colour' => 'pink']))->toThrow(InvalidTemplateOperation::class)
+        ->and(fn () => $apply(['button_colour' => 'custom', 'button_custom_colour' => 'red']))->toThrow(InvalidTemplateOperation::class)
+        ->and(fn () => $apply(['button_colour' => 'custom']))->toThrow(InvalidTemplateOperation::class);
+})->with(['hero', 'card']);
