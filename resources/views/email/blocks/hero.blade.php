@@ -2,7 +2,7 @@
 @php($imageWidth = (int) config('filament-email-templates.content_width') - 60)
 @include('vb-email-templates::email.parts._block_open', ['theme' => $theme, 'padding' => '30px 30px 30px 30px'])
 @if(filled($block['image'] ?? null))
-    <img src="{{ $block['image'] }}" alt="{{ $block['image_alt'] ?? '' }}" width="{{ $imageWidth }}" style="display: block; width: 100%; max-width: {{ $imageWidth }}px; height: auto; border: 0; margin: 0 0 20px 0;@if(\Visualbuilder\EmailTemplates\Layout\ThemeDesign::radius($theme) > 0) border-radius: {{ \Visualbuilder\EmailTemplates\Layout\ThemeDesign::radius($theme) }}px;@endif">
+    <img src="{{ $block['image'] }}" alt="{{ ! empty($block['image_decorative']) ? '' : ($block['image_alt'] ?? '') }}" width="{{ $imageWidth }}" style="display: block; width: 100%; max-width: {{ $imageWidth }}px; height: auto; border: 0; margin: 0 0 20px 0;@if(\Visualbuilder\EmailTemplates\Layout\ThemeDesign::radius($theme) > 0) border-radius: {{ \Visualbuilder\EmailTemplates\Layout\ThemeDesign::radius($theme) }}px;@endif">
 @endif
 <h2 style="margin: 0 0 10px 0; font-family: {{ \Visualbuilder\EmailTemplates\Layout\ThemeDesign::headingFont($theme) }}; font-size: 28px; font-weight: {{ \Visualbuilder\EmailTemplates\Layout\ThemeDesign::headingWeight($theme) }};@if(\Visualbuilder\EmailTemplates\Layout\ThemeDesign::headingStyle($theme) === 'italic') font-style: italic;@endif mso-line-height-rule: exactly; line-height: 34px; color: {{ \Visualbuilder\EmailTemplates\Layout\ThemeDesign::headingColor($theme) }};">{{ $block['heading'] ?? '' }}</h2>
 @if(filled($block['text'] ?? null))

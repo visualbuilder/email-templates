@@ -328,3 +328,48 @@ it('draws the column images at one height when a shape is set, and as uploaded f
         ->and(substr_count($square, '<!--[if mso]><img src="https://cdn.example.com/'))->toBe(2)
         ->and($square)->not->toContain('height: auto');
 });
+
+it('renders a decorative hero image with an empty alt even when alt text is stored', function () {
+    Storage::fake('public', ['url' => 'https://cdn.test']);
+    config(['filament-email-templates.block_images_disk' => 'public']);
+
+    $html = layoutRenderer()->renderBlock('hero', [
+        'image' => 'media/email-templates/blocks/spring.png',
+        'image_alt' => 'Spring banner',
+        'image_decorative' => true,
+        'heading' => 'Offer',
+    ], layoutModels());
+
+    expect($html)->toContain('alt=""')
+        ->not->toContain('Spring banner');
+});
+
+it('renders a hero image alt when the image is not decorative', function () {
+    Storage::fake('public', ['url' => 'https://cdn.test']);
+    config(['filament-email-templates.block_images_disk' => 'public']);
+
+    $html = layoutRenderer()->renderBlock('hero', [
+        'image' => 'media/email-templates/blocks/spring.png',
+        'image_alt' => 'Spring banner',
+        'image_decorative' => false,
+        'heading' => 'Offer',
+    ], layoutModels());
+
+    expect($html)->toContain('alt="Spring banner"');
+});
+
+it('renders a decorative two-column image with an empty alt', function () {
+    $html = layoutRenderer()->renderBlock('two_column', [
+        'left_image' => 'https://images.test/left.png',
+        'left_image_alt' => 'Left photo',
+        'left_image_decorative' => true,
+        'left_content' => '<p>L</p>',
+        'right_image' => 'https://images.test/right.png',
+        'right_image_alt' => 'Right photo',
+        'right_content' => '<p>R</p>',
+    ], layoutModels());
+
+    expect($html)->toContain('alt=""')
+        ->not->toContain('Left photo')
+        ->toContain('alt="Right photo"');
+});

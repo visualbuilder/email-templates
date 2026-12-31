@@ -35,9 +35,11 @@ it('has a rule or a lock for every field of a block form', function (string $typ
 
     $ruled = [...$topLevel(array_keys($definition->dataRules())), ...$topLevel($definition->hostLockedFields())];
 
+    // A decorative tick has neither: a host cannot set it, and a replace keeps it with its image.
     $fields = collect($definition->schema())
         ->filter(fn ($component): bool => $component instanceof Field)
         ->map(fn (Field $component): string => $component->getName())
+        ->reject(fn (string $name): bool => str_ends_with($name, '_decorative'))
         ->all();
 
     sort($ruled);

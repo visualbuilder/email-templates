@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Visualbuilder\EmailTemplates\Blocks\Types;
 
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
 use Visualbuilder\EmailTemplates\Blocks\AbstractEmailBlock;
 use Visualbuilder\EmailTemplates\Blocks\Contracts\PlacesOfferedImages;
@@ -37,10 +39,14 @@ final class HeroBlock extends AbstractEmailBlock implements PlacesOfferedImages,
         return [
             self::imageUpload('image')
                 ->label('Image'),
+            Checkbox::make('image_decorative')
+                ->label('Decorative image, no description needed')
+                ->live(),
             TextInput::make('image_alt')
                 ->label('Image description (alt text)')
                 ->maxLength(150)
-                ->requiredWith('image'),
+                ->hidden(fn (Get $get): bool => (bool) $get('image_decorative'))
+                ->required(fn (Get $get): bool => filled($get('image')) && ! $get('image_decorative')),
             TextInput::make('heading')
                 ->label('Heading')
                 ->required()

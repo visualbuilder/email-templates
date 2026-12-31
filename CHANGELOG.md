@@ -2,6 +2,12 @@
 
 All notable changes to `email-templates` will be documented in this file
 
+## 5.20.0 - 2026-12-31
+
+### Added
+- **Hero and Two columns: decorative images.** Each image has a "decorative" tick. Without the tick, an image needs its description (alt text) before the block saves; with it, the description field is hidden and the email shows the image with an empty alt, so screen readers skip it. Blocks saved before this have no tick and keep their rules.
+- **Host operations keep the tick with its image.** A `replace_block` through `TemplateFormOperations` that keeps a hero's image keeps its decorative tick; one that places a new offered image drops it, and that image needs alt text as before. A host cannot set the tick.
+
 ## 5.19.0 - 2026-12-27
 
 ### Added
