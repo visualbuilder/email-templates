@@ -63,6 +63,7 @@ final class HeroBlock extends AbstractEmailBlock implements PlacesOfferedImages,
                 ->options(self::BUTTON_ALIGNMENTS)
                 ->default('left')
                 ->selectablePlaceholder(false),
+            ...self::buttonColourFields(),
         ];
     }
 
@@ -74,6 +75,7 @@ final class HeroBlock extends AbstractEmailBlock implements PlacesOfferedImages,
             'button_label' => ['nullable', 'string', 'max:40', 'required_with:button_url', self::PLAIN_TEXT_RULE],
             'button_url' => ['nullable', 'string', 'max:2048', 'required_with:button_label', 'regex:'.self::URL_PATTERN],
             'button_align' => ['nullable', 'in:'.implode(',', array_keys(self::BUTTON_ALIGNMENTS))],
+            ...self::buttonColourRules(),
         ];
     }
 

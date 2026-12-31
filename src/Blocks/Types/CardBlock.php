@@ -58,6 +58,7 @@ final class CardBlock extends AbstractEmailBlock implements PlacesOfferedImages,
                 ->maxLength(2048)
                 ->requiredWith('button_label')
                 ->regex(self::URL_PATTERN),
+            ...self::buttonColourFields(),
         ];
     }
 
@@ -68,6 +69,7 @@ final class CardBlock extends AbstractEmailBlock implements PlacesOfferedImages,
             'text' => ['nullable', 'string', 'max:600', self::PLAIN_TEXT_RULE],
             'button_label' => ['nullable', 'string', 'max:40', 'required_with:button_url', self::PLAIN_TEXT_RULE],
             'button_url' => ['nullable', 'string', 'max:2048', 'required_with:button_label', 'regex:'.self::URL_PATTERN],
+            ...self::buttonColourRules(),
         ];
     }
 

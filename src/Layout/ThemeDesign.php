@@ -34,6 +34,18 @@ final class ThemeDesign
         'footer' => 'Footer colour',
     ];
 
+    /** Colours a block's button can take. `theme` keeps the theme's own button colours. */
+    public const BUTTON_COLOURS = [
+        'theme' => 'Theme default',
+        'header' => 'Header colour',
+        'callout' => 'Callout colour',
+        'footer' => 'Footer colour',
+        'custom' => 'Custom',
+    ];
+
+    /** A custom button colour: six-digit hex only, with nothing after it (not even a newline). */
+    public const BUTTON_HEX_PATTERN = '/^#[0-9A-Fa-f]{6}\z/';
+
     public const MAX_RADIUS = 32;
 
     public const MAX_BUTTON_RADIUS = 40;
@@ -198,10 +210,87 @@ final class ThemeDesign
         return (0.299 * $red + 0.587 * $green + 0.114 * $blue) < 150 ? '#FFFFFF' : '#1A1A1A';
     }
 
+    /**
+     * The background and label of a block's chosen button colour.
+     *
+     * @param  array<string, mixed>  $palette  The theme whose named colours the choice refers to.
+     * @return array{background: string, label: string}|null Null keeps the theme's button colours.
+     */
+    public static function buttonColours(array $palette, mixed $choice, mixed $custom): ?array
+    {
+        if (! is_string($choice) || ! array_key_exists($choice, self::BUTTON_COLOURS) || $choice === 'theme') {
+            return null;
+        }
+
+        $background = match ($choice) {
+            'custom' => is_string($custom) && preg_match(self::BUTTON_HEX_PATTERN, $custom) === 1 ? $custom : null,
+            'header' => self::hex($palette['header_bg_color'] ?? null),
+            'callout' => self::hex($palette['callout_bg_color'] ?? null),
+            'footer' => self::hex($palette['footer_bg_color'] ?? null),
+        };
+
+        if ($background === null) {
+            return null;
+        }
+
+        return ['background' => $background, 'label' => self::readableLabelOn($background)];
+    }
+
+    /**
+     * The theme with its button colours replaced by a block's choice.
+     *
+     * @param  array<string, mixed>  $theme
+     * @param  array{background: string, label: string}|null  $colours
+     * @return array<string, mixed>
+     */
+    public static function withButtonColours(array $theme, ?array $colours): array
+    {
+        if ($colours === null) {
+            return $theme;
+        }
+
+        return [...$theme, 'button_bg_color' => $colours['background'], 'button_color' => $colours['label']];
+    }
+
+    /** White or black, whichever contrasts more with the colour; one of them always reaches WCAG AA (4.5:1). */
+    public static function readableLabelOn(string $hex): string
+    {
+        return self::contrastRatio('#FFFFFF', $hex) >= self::contrastRatio('#000000', $hex) ? '#FFFFFF' : '#000000';
+    }
+
+    /** WCAG 2.1 contrast ratio of two colours, from 1 to 21. */
+    public static function contrastRatio(string $first, string $second): float
+    {
+        $one = self::relativeLuminance($first);
+        $two = self::relativeLuminance($second);
+
+        return (max($one, $two) + 0.05) / (min($one, $two) + 0.05);
+    }
+
     /** The value when it is a #rgb or #rrggbb colour, else null. */
     public static function hex(mixed $value): ?string
     {
         return is_string($value) && preg_match('/^#([0-9a-f]{3}|[0-9a-f]{6})$/i', $value) === 1 ? $value : null;
+    }
+
+    private static function relativeLuminance(string $hex): float
+    {
+        $hex = ltrim($hex, '#');
+
+        if (strlen($hex) < 6) {
+            $hex = $hex[0].$hex[0].$hex[1].$hex[1].$hex[2].$hex[2];
+        }
+
+        [$red, $green, $blue] = array_map(
+            static function (string $pair): float {
+                $channel = hexdec($pair) / 255;
+
+                return $channel <= 0.03928 ? $channel / 12.92 : (($channel + 0.055) / 1.055) ** 2.4;
+            },
+            [substr($hex, 0, 2), substr($hex, 2, 2), substr($hex, 4, 2)]
+        );
+
+        return 0.2126 * $red + 0.7152 * $green + 0.0722 * $blue;
     }
 
     private static function pixels(mixed $value, int $min, int $max, int $default): int

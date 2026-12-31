@@ -44,6 +44,7 @@ final class ButtonBlock extends AbstractEmailBlock implements ProvidesDataRules
                 ->options(['left' => 'Left', 'center' => 'Centre', 'right' => 'Right'])
                 ->default('center')
                 ->required(),
+            ...self::buttonColourFields(),
         ];
     }
 
@@ -53,6 +54,7 @@ final class ButtonBlock extends AbstractEmailBlock implements ProvidesDataRules
             'label' => ['required', 'string', 'max:40', self::PLAIN_TEXT_RULE],
             'url' => ['required', 'string', 'max:2048', 'regex:'.self::URL_PATTERN],
             'align' => ['required', 'in:left,center,right'],
+            ...self::buttonColourRules(),
         ];
     }
 
