@@ -373,3 +373,19 @@ it('renders a decorative two-column image with an empty alt', function () {
         ->not->toContain('Left photo')
         ->toContain('alt="Right photo"');
 });
+
+it('renders a decorative right two-column image with an empty alt and keeps the left alt', function () {
+    $html = layoutRenderer()->renderBlock('two_column', [
+        'left_image' => 'https://images.test/left.png',
+        'left_image_alt' => 'Left photo',
+        'left_content' => '<p>L</p>',
+        'right_image' => 'https://images.test/right.png',
+        'right_image_alt' => 'Right photo',
+        'right_image_decorative' => true,
+        'right_content' => '<p>R</p>',
+    ], layoutModels());
+
+    expect($html)->toContain('alt="Left photo"')
+        ->toContain('alt=""')
+        ->not->toContain('Right photo');
+});
