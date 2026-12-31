@@ -389,3 +389,21 @@ it('renders a decorative right two-column image with an empty alt and keeps the 
         ->toContain('alt=""')
         ->not->toContain('Right photo');
 });
+
+it('still renders a hero or two-column image saved before the decorative tick, with no alt text and no tick', function () {
+    $hero = layoutRenderer()->renderBlock('hero', [
+        'image' => 'https://images.test/old.png',
+        'heading' => 'Saved earlier',
+    ], layoutModels());
+
+    $columns = layoutRenderer()->renderBlock('two_column', [
+        'left_image' => 'https://images.test/left.png',
+        'left_content' => '<p>L</p>',
+        'right_image' => 'https://images.test/right.png',
+        'right_content' => '<p>R</p>',
+    ], layoutModels());
+
+    expect($hero)->toContain('src="https://images.test/old.png" alt=""')
+        ->and($columns)->toContain('src="https://images.test/left.png" alt=""')
+        ->toContain('src="https://images.test/right.png" alt=""');
+});
