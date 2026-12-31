@@ -166,6 +166,7 @@ final class TemplateFormOperations
 
         if ($sameType) {
             $data = $this->keepLockedFields($definition, $data, $oldData);
+            $data = $this->keepDecorativeTicks($data, $oldData);
         }
 
         $layout = $this->without($layout, $position);
@@ -459,6 +460,31 @@ final class TemplateFormOperations
                 if (is_array($data[$field][$key]) && is_array($oldItem) && array_key_exists($itemKey, $oldItem) && blank($data[$field][$key][$itemKey] ?? null)) {
                     $data[$field][$key][$itemKey] = $oldItem[$itemKey];
                 }
+            }
+        }
+
+        return $data;
+    }
+
+    /**
+     * A decorative tick stays with the image it was set on: kept when a replace keeps the
+     * old image, dropped when the host placed a new one (whose alt text is then required).
+     *
+     * @param  array<string, mixed>  $data
+     * @param  array<string, mixed>  $oldData
+     * @return array<string, mixed>
+     */
+    private function keepDecorativeTicks(array $data, array $oldData): array
+    {
+        foreach ($oldData as $key => $value) {
+            if (! is_string($key) || ! str_ends_with($key, '_decorative') || $value !== true) {
+                continue;
+            }
+
+            $image = Str::beforeLast($key, '_decorative');
+
+            if (filled($data[$image] ?? null) && $data[$image] === ($oldData[$image] ?? null)) {
+                $data[$key] = true;
             }
         }
 

@@ -4,6 +4,8 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\RestoreAction;
 use Filament\Actions\Testing\TestAction;
 use Filament\Forms\Components\Builder;
+use Illuminate\Support\Facades\Storage;
+use Visualbuilder\EmailTemplates\Blocks\AbstractEmailBlock;
 use Visualbuilder\EmailTemplates\Models\EmailBlock;
 use Visualbuilder\EmailTemplates\Resources\EmailBlockResource;
 use Visualbuilder\EmailTemplates\Resources\EmailBlockResource\Pages\CreateEmailBlock;
@@ -178,4 +180,68 @@ it('previews a block inside the default theme', function () {
     livewire(EditEmailBlock::class, ['record' => $block->getRouteKey()])
         ->callAction('preview')
         ->assertSuccessful();
+});
+
+it('requires alt text on a hero image that is not decorative', function () {
+    Storage::fake(AbstractEmailBlock::imageDisk());
+    Storage::disk(AbstractEmailBlock::imageDisk())->put('blocks/hero.png', 'x');
+
+    livewire(CreateEmailBlock::class)
+        ->fillForm([
+            'name' => 'Hero alt',
+            'layout' => ['h1' => ['type' => 'hero', 'data' => [
+                'image' => ['f1' => 'blocks/hero.png'],
+                'image_decorative' => false,
+                'image_alt' => null,
+                'heading' => 'Welcome',
+            ]]],
+        ])
+        ->call('create')
+        ->assertHasFormErrors(['layout.h1.data.image_alt' => 'required']);
+});
+
+it('saves a decorative hero image without alt text', function () {
+    Storage::fake(AbstractEmailBlock::imageDisk());
+    Storage::disk(AbstractEmailBlock::imageDisk())->put('blocks/hero.png', 'x');
+
+    livewire(CreateEmailBlock::class)
+        ->fillForm([
+            'name' => 'Hero decorative',
+            'layout' => ['h1' => ['type' => 'hero', 'data' => [
+                'image' => ['f1' => 'blocks/hero.png'],
+                'image_decorative' => true,
+                'image_alt' => null,
+                'heading' => 'Welcome',
+            ]]],
+        ])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    $block = EmailBlock::where('name', 'Hero decorative')->sole();
+    $data = array_values($block->layout)[0]['data'];
+
+    expect($data['image_decorative'])->toBeTrue()
+        ->and($data)->not->toHaveKey('image_alt');
+});
+
+it('requires alt text on each two-column image unless it is decorative', function () {
+    Storage::fake(AbstractEmailBlock::imageDisk());
+    Storage::disk(AbstractEmailBlock::imageDisk())->put('blocks/hero.png', 'x');
+
+    livewire(CreateEmailBlock::class)
+        ->fillForm([
+            'name' => 'Two column alt',
+            'layout' => ['t1' => ['type' => 'two_column', 'data' => [
+                'left_image' => ['f1' => 'blocks/hero.png'],
+                'left_image_decorative' => true,
+                'left_content' => '<p>L</p>',
+                'right_image' => ['f2' => 'blocks/hero.png'],
+                'right_image_decorative' => false,
+                'right_image_alt' => null,
+                'right_content' => '<p>R</p>',
+            ]]],
+        ])
+        ->call('create')
+        ->assertHasFormErrors(['layout.t1.data.right_image_alt' => 'required'])
+        ->assertHasNoFormErrors(['layout.t1.data.left_image_alt']);
 });

@@ -405,6 +405,48 @@ it('swaps a hero image for an offered one and keeps the old pair when none is gi
         ->and(array_values($kept->state['layout'])[0]['data']['image_alt'])->toBe('A hall');
 });
 
+it('keeps a hero image\'s decorative tick when a replace keeps the image', function () {
+    $state = templateState([
+        'a' => ['type' => 'hero', 'data' => ['image' => ['f1' => 'blocks/hero.png'], 'image_decorative' => true, 'heading' => 'Old']],
+    ]);
+
+    $result = templateOperations()->apply($state, [
+        ['op' => 'replace_block', 'position' => 1, 'type' => 'hero', 'data' => ['heading' => 'New']],
+    ], ['campaigns/7/team.png']);
+
+    $data = array_values($result->state['layout'])[0]['data'];
+
+    expect($data['image'])->toBe(['f1' => 'blocks/hero.png'])
+        ->and($data['image_decorative'])->toBeTrue()
+        ->and($data)->not->toHaveKey('image_alt');
+});
+
+it('drops the decorative tick when a replace places a new image', function () {
+    $state = templateState([
+        'a' => ['type' => 'hero', 'data' => ['image' => ['f1' => 'blocks/hero.png'], 'image_decorative' => true, 'heading' => 'Old']],
+    ]);
+
+    $result = templateOperations()->apply($state, [
+        ['op' => 'replace_block', 'position' => 1, 'type' => 'hero', 'data' => ['heading' => 'New', 'image' => 'campaigns/7/team.png', 'image_alt' => 'The team']],
+    ], ['campaigns/7/team.png']);
+
+    $data = array_values($result->state['layout'])[0]['data'];
+
+    expect($data)->not->toHaveKey('image_decorative')
+        ->and($data['image_alt'])->toBe('The team')
+        ->and(array_values($data['image']))->toBe(['campaigns/7/team.png']);
+});
+
+it('does not let a host tick an offered image as decorative', function () {
+    $operation = fn (array $data): array => [['op' => 'add_block', 'position' => 2, 'type' => 'hero', 'data' => ['heading' => 'Welcome', 'image' => 'campaigns/7/team.png', 'image_decorative' => true, ...$data]]];
+
+    $result = templateOperations()->apply(templateState(['a' => textBlock()]), $operation(['image_alt' => 'The team']), ['campaigns/7/team.png']);
+
+    expect(array_values($result->state['layout'])[1]['data'])->not->toHaveKey('image_decorative')
+        ->and(fn () => templateOperations()->apply(templateState(['a' => textBlock()]), $operation([]), ['campaigns/7/team.png']))
+        ->toThrow(InvalidTemplateOperation::class, 'image_alt');
+});
+
 it('places an offered image in one column and keeps the other column\'s image', function () {
     $state = templateState([
         'a' => ['type' => 'columns', 'data' => ['items' => [
